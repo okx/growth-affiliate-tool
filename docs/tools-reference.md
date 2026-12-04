@@ -4,9 +4,6 @@ Thirteen read-only tools are documented across the CPS and TVB suites. Availabil
 depends on your region and account permissions. Use the connected server's `tools/list`
 to discover which tools are available.
 
-Example UIDs, channels, timestamps and amounts below are illustrative. Replace example
-identifiers with values from your own authorized account when making requests.
-
 Tools that accept a time window use the [`periodType` rules](period-type.md).
 
 | #  | Tool                                                              | Purpose                          |
@@ -56,13 +53,13 @@ Aggregate performance for the connected affiliate over a chosen time window.
   "msg": "",
   "code": "0",
   "data": [{
-    "depAmt": "50000.00",
-    "inviteeCnt": "100",
-    "uTime": "1767628800000",
+    "depAmt": "37337746.56",
+    "inviteeCnt": "1885",
+    "uTime": "1778222037000",
     "details": [
-      {"commissionCategory": "SPOT",       "commission": "300.00", "vol": "1000000.00", "traderCnt": "40", "firstTraderCnt": "40"},
-      {"commissionCategory": "DERIVATIVE", "commission": "600.00", "vol": "2000000.00",         "traderCnt": "60", "firstTraderCnt": "60"},
-      {"commissionCategory": "BSC",        "commission": "3.00",      "vol": "10000.00",     "traderCnt": "2",   "firstTraderCnt": "2"}
+      {"commissionCategory": "SPOT",       "commission": "27327.74", "vol": "174375947.61", "traderCnt": "574", "firstTraderCnt": "574"},
+      {"commissionCategory": "DERIVATIVE", "commission": "497463.39", "vol": "...",         "traderCnt": "785", "firstTraderCnt": "785"},
+      {"commissionCategory": "BSC",        "commission": "4.18",      "vol": "1305.16",     "traderCnt": "2",   "firstTraderCnt": "2"}
     ]
   }]
 }
@@ -104,7 +101,7 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 | `commissionCategory` | string | No       | —       | Filter by category — `SPOT` / `DERIVATIVE` / `BSC`                                            |
 | `kycStatus`          | string | No       | —       | `verified` (KYC2+) / `unverified`                                                             |
 | `subAffiliateUid`    | string | No       | —       | Filter to invitees attributed to a specific sub-affiliate UID                                |
-| `uid`                | string | No       | —       | **Exact-match** on invitee UID(s). Single UID or up to **100** comma-separated (e.g. `"100000000000000001,100000000000000002"`). Unknown UIDs are silently skipped; if none resolve you get an empty page (never the full list). Use this for UID filtering; `keyword` is unsupported and rejected. |
+| `uid`                | string | No       | —       | **Exact-match** on invitee UID(s). Single UID or up to **100** comma-separated (e.g. `"835449167911924693,835449167911924700"`). Unknown UIDs are silently skipped; if none resolve you get an empty page (never the full list). Use this for UID filtering; `keyword` is unsupported and rejected. |
 | `joinTimeBegin`      | string | Cond.    | —       | Lower bound on `joinTime` (relationship-established time), Unix ms, **inclusive**. Must be sent together with `joinTimeEnd`. Independent of the `periodType` stats window. |
 | `joinTimeEnd`        | string | Cond.    | —       | Upper bound on `joinTime`, Unix ms, **inclusive**. Must be sent together with `joinTimeBegin`.                                                                          |
 | `orderBy`            | string | No       | `cTime` | Sort field — `cTime` (join time) / `depAmt` / `vol` / `fee` / `rebate`                        |
@@ -119,20 +116,20 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 
 ```json
 {
-  "uid": "100000000000000001",
-  "channelName": "EXAMPLE_CHANNEL",
+  "uid": "...",
+  "channelName": "CRYPTO1818",
   "country": "CN",
   "kycStatus": "verified",
-  "kycTime": "1767369600000",
-  "joinTime": "1767283200000",
-  "firstTradeTime": "1767542400000",
+  "kycTime": "1755440968000",
+  "joinTime": "1755424349000",
+  "firstTradeTime": "1755496800000",
   "feeTierRank": "6",
   "rebateRate": "0.2000",
   "isCompliant": true,
-  "depAmt": "10000.00",
-  "totalCommission": "60.00",
-  "totalFee": "300.00",
-  "totalVol": "1000000.00"
+  "depAmt": "10329631.36",
+  "totalCommission": "104146.07",
+  "totalFee": "347153.57",
+  "totalVol": "1186843492.29"
 }
 ```
 
@@ -166,21 +163,21 @@ identity: channel name, then channel ID, then `""`; it is not necessarily the or
 
 ```json
 {
-  "affiliateCode": "EXAMPLE_CHANNEL",
+  "affiliateCode": "CRYPTO1818",
   "region": "China",
   "level": "Lv1",
   "inviteeLevel": "2",
   "inviteeRebateRate": "0.2",
-  "joinTime": "1767283200000",
-  "kycTime": "1767369600000",
-  "firstTradeTime": "1767542400000",
-  "depAmt": "10000.00",
-  "wdAmt": "2500.00",
-  "totalVol": "1000000.00",
-  "totalCommission": "60.00",
-  "accFee": "300.00",
-  "volMonth": "25000.00",
-  "volPeriod": "10000.00"
+  "joinTime": "1755424349000",
+  "kycTime": "1755440968744",
+  "firstTradeTime": "1755496800000",
+  "depAmt": "10329631.35",
+  "wdAmt": "9795977.54",
+  "totalVol": "1186843492.29",
+  "totalCommission": "104146.07",
+  "accFee": "347153.56",
+  "volMonth": "37.04",
+  "volPeriod": "1234.56"
 }
 ```
 
@@ -222,20 +219,20 @@ Your invite links with cumulative invitee count, trader count, and commission.
 
 ```json
 {
-  "channelId": "10000001",
-  "channelName": "EXAMPLE_CHANNEL",
-  "joinLink": "https://okx.com/join/EXAMPLE_CHANNEL",
+  "channelId": "49323294",
+  "channelName": "CRYPTO1818",
+  "joinLink": "https://okx.com/join/CRYPTO1818",
   "linkType": "standard",
   "linkStatus": "normal",
   "isDefault": true,
-  "cTime": "1767196800000",
+  "cTime": "1705316204000",
   "inviterCommissionRate": "0.3000",
   "coInviterCommissionRate": "0.0000",
   "inviteeDiscountRate": "0.2000",
-  "inviteeCnt": "100",
-  "traderCnt": "60",
-  "totalCommission": "903.00",
-  "commission24h": "15.00"
+  "inviteeCnt": "1850",
+  "traderCnt": "830",
+  "totalCommission": "524194.29",
+  "commission24h": "173.09"
 }
 ```
 
@@ -251,8 +248,8 @@ which channels are hot right now.
 
 **Tool name:** `okx-affiliate-sub-affiliate-list`
 
-Sub-affiliates in your MLRS (multi-level referral system) network. **Lifetime data only**;
-period parameters are not supported.
+Sub-affiliates in your MLRS (multi-level referral system) network. **Lifetime data only** —
+the new schema removed the per-period filter.
 
 ### Parameters
 
@@ -339,7 +336,7 @@ invitees. Returns a single summary object inside a one-element `data` array.
     "validFirstDepositorCnt": "61",
     "multiplier": "0.5",
     "ccy": "USDC",
-    "uTime": "1767974400000"
+    "uTime": "1784192118000"
   }]
 }
 ```
@@ -360,7 +357,7 @@ invitees. Returns a single summary object inside a one-element `data` array.
 | `validFirstDepositorCnt`    | Valid first-time depositors / FTD (dedup count)                                   |
 | `multiplier`                | Affiliate's bonus multiplier as a decimal ratio (e.g. `"0.5"` = 50%)             |
 | `ccy`                       | Settlement currency. Constant `"USDC"`                                            |
-| `uTime`                     | Last **hourly** data-update timestamp, Unix ms (`""` when the update time is unavailable) |
+| `uTime`                     | Last **hourly** data-update timestamp, Unix ms (`""` when the table has no partition yet) |
 
 > All numeric values are returned as **decimal strings** — parse with `Decimal` / `BigDecimal`
 > to preserve precision.
@@ -399,9 +396,9 @@ invitees at VIP 6 or above, so the breakdown **caps at VIP 5**.
   "msg": "",
   "data": [{
     "multiplier": "0.5",
-    "tradingVolBonus": "13.6275",
+    "tradingVolBonus": "15.5875",
     "ccy": "USDC",
-    "uTime": "1768060800000",
+    "uTime": "1784505600000",
     "tiers": [
       { "level": "Regular User", "validVol": "82000", "eligibleVol": "60000", "bonusRate": "0.00035",  "tradingVolBonus": "10.5"   },
       { "level": "VIP 1",        "validVol": "21500", "eligibleVol": "20000", "bonusRate": "0.000305", "tradingVolBonus": "3.05"   },
@@ -478,26 +475,26 @@ aggregates and an `invitees` array of per-row records.
       "tradingVolBonus": "18.75",
       "validVol": "60700.00",
       "eligibleVol": "47400.00",
-      "validDepAmt": "2000.00",
+      "validDepAmt": "2246.56",
       "validInviteeCnt": "3",
       "validFirstTraderCnt": "1",
       "validTraderCnt": "2",
       "eligibleTraderCnt": "1",
       "invitees": [
         {
-          "uid": "100000000000000001",
-          "joinTime": "1767715200000",
+          "uid": "855082962927686909",
+          "joinTime": "1782129625000",
           "country": "NL",
-          "kycTime": "1767801600000",
-          "affiliateCode": "10000001",
-          "firstTradeTime": "1767888000000",
+          "kycTime": "1782129625324",
+          "affiliateCode": "54022003",
+          "firstTradeTime": "1782216025000",
           "level": "Regular User",
           "validVol": "12500.00",
           "eligibleVol": "9800.00",
-          "validDepAmt": "100.00",
-          "note": "Example invitee note",
+          "validDepAmt": "106.56",
+          "note": "VIP client from IG",
           "inviteeSiteDC": "2",
-          "firstDepositTime": "1767715200000",
+          "firstDepositTime": "1782129625000",
           "wdAmt": "40.00",
           "assetRangeLower": "1000",
           "assetRangeUpper": "10000",
@@ -568,21 +565,21 @@ one-element `data` array. There are **no time-window parameters**.
   "msg": "",
   "data": [
     {
-      "uid": "100000000000000001",
-      "inviterUid": "100000000000000003",
-      "joinTime": "1767715200000",
+      "uid": "855082962927686909",
+      "inviterUid": "853364004059009741",
+      "joinTime": "1782129625000",
       "country": "NL",
       "kycStatus": "verified",
-      "kycTime": "1767801600000",
-      "affiliateCode": "10000001",
-      "note": "Example invitee note",
-      "firstTradeTime": "1767888000000",
+      "kycTime": "1782129625324",
+      "affiliateCode": "54022003",
+      "note": "VIP client from IG",
+      "firstTradeTime": "",
       "level": "Regular User",
       "validVol": "12500.00",
       "eligibleVol": "9800.00",
-      "validDepAmt": "1500.00",
+      "validDepAmt": "1420.11",
       "inviteeSiteDC": "2",
-      "firstDepositTime": "1767715200000",
+      "firstDepositTime": "1782129625000",
       "wdAmt": "40.00",
       "assetRangeLower": "1000",
       "assetRangeUpper": "10000",
@@ -654,18 +651,18 @@ element per link.
   "msg": "",
   "totalPage": "3",
   "data": [{
-    "channelId": "10000002",
-    "channelName": "Example campaign",
+    "channelId": "245012001",
+    "channelName": "Summer Campaign",
     "linkStatus": "normal",
-    "joinLink": "https://www.okx.com/join/EXAMPLE_CHANNEL",
-    "note": "Example link note",
+    "joinLink": "https://www.okx.com/join/245012001",
+    "note": "IG bio link",
     "validInviteeCnt": "58",
     "validTraderCnt": "24",
     "eligibleTraderCnt": "21",
     "validVol": "96500.00",
     "eligibleVol": "84200.00",
     "tradingVolBonus": "12.63",
-    "cTime": "1767715200000"
+    "cTime": "1782129625000"
   }]
 }
 ```

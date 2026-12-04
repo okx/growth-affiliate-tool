@@ -172,8 +172,8 @@ It depends on the tool:
   `periodType` parameter that adds one period-scoped field, `volPeriod` (volume in the chosen
   window); `volPeriod` is returned only when `periodType` is supplied. `custom` is not
   supported on this tool.
-- `okx-affiliate-sub-affiliate-list` — **lifetime only**; period parameters are
-  not supported.
+- `okx-affiliate-sub-affiliate-list` — **lifetime only** (new schema removed the period
+  filter for sub-affiliates).
 
 ### Q: Why are some fields decimal strings, not numbers?
 

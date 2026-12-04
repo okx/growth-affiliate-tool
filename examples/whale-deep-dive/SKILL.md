@@ -6,7 +6,7 @@ description: |
 
 # Whale deep dive — single user history & state
 
-> "Pull everything on UID 100000000000000001" / "prep me to DM this user"
+> "Pull everything on UID 743072917935893796" / "prep me to DM this user"
 
 A focused, conversational rundown of one invitee with enough context for the user to send
 a credible outreach message.
