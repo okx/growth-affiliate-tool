@@ -1,120 +1,164 @@
 # Usage examples
 
-After OAuth, you talk to the MCP through your agent in **natural language**. The agent picks
-the right tool — there are no command-line incantations to memorize.
+Discover available tools with `tools/list`, then select CPS or TVB for the requested
+period. The catalog covers seven CPS and six TVB tools; availability depends on your
+region and account permissions. If a required tool is absent, explain that limitation.
+Do not guess another endpoint or change OAuth resource to match a region filter.
 
-## Performance & summaries
+Use **Asia/Shanghai** business-day boundaries. `last_7d` and `last_30d` exclude today.
+For custom queries pass begin/end together, with `custom` or no periodType. Do not mix
+bounds with another named period. See [period rules](period-type.md).
 
-> *"Show me my affiliate performance for the last 30 days."*
-> *"How am I doing this month vs last month?"*
-> *"Total commission and volume for Q1 2026?"*
+## Performance and summaries
 
-The agent calls `okx-affiliate-performance-summary` with the matching `periodType`
-(`last_30d`, `this_month`, `last_month`) — or with `begin` + `end` Unix-ms timestamps for
-custom ranges like Q1.
+> "Show my CPS commission and volume for the previous 30 complete days."
 
-## TVB (Trading Volume Bonus)
+```json
+{
+  "name": "okx-affiliate-performance-summary",
+  "arguments": {"periodType": "last_30d"}
+}
+```
 
-> *"What's my trading-volume bonus this month?"*
-> *"How much TVB have I accrued in the last 30 days?"*
-> *"Show my TVB summary for Q1 2026."*
+Sum commission/volume across `details[]` using decimal arithmetic. Trader counts may
+include the same person in more than one product category; do not sum them into a
+distinct-user count. A `50012` response requires resolving the period's rebate mode,
+not substituting zero or silently switching the date range.
 
-→ `affiliate_tvb_get_performance_summary` with the matching `periodType` (`this_month`,
-`last_30d`) — or `periodType: custom` with `begin` + `end` Unix-ms timestamps for ranges like
-Q1 (custom windows are capped at **90 days**, and `begin` can't be earlier than **180 days
-ago**). The bonus is settled in **USDC** and scaled by your `multiplier` (e.g. `"0.5"` = 50%).
-Distinct from the commission-based `okx-affiliate-performance-summary` above.
+> "What TVB bonus have I accrued this month? Break it down by fee tier."
 
-> *"Break my TVB bonus down by VIP tier for last month."*
-> *"Which fee tiers are generating the most trading-volume bonus?"*
+Use `affiliate_tvb_get_performance_summary`, then `affiliate_tvb_get_tier_breakdown`,
+both with `periodType: "this_month"`. Amounts use USDC. Accrued bonus does not mean
+already settled funds. Keep any hidden `""` metrics unavailable instead of treating
+them as zero. TVB custom queries have a 90-day maximum span and 180-day lookback.
 
-→ `affiliate_tvb_get_tier_breakdown` — one row per fee tier (Regular + VIP1–VIP5; TVB isn't
-available at VIP6+). Each row shows valid/eligible volume, the tier's fixed `bonusRate`, and
-the accrued bonus; the affiliate-level `tradingVolBonus` equals the sum of the tiers.
+## Current invitation relationship
 
-> *"List my TVB invitees, top volume first."*
-> *"Show TVB invitees at VIP1 and VIP2 who deposited this month."*
-> *"Look up TVB invitee UID 855082962927686909."*
+> "Is this UID currently my direct invitee?"
 
-→ `affiliate_tvb_get_invitee_list` (paginated; filter with `feeTier` codes `"0"`/`"10"`–`"18"`,
-`tradeType`, `keyword`; sort with `orderBy`/`orderDir`) or `affiliate_tvb_get_invitee_detail`
-for one UID. Note: in the list a **single UID can span multiple rows**, one per fee-tier
-segment — don't dedupe them. No per-invitee bonus is exposed.
+```json
+{
+  "name": "okx-affiliate-invitee-relation",
+  "arguments": {"uid": "<external UID>"}
+}
+```
 
-> *"Which of my invite links drive the most TVB bonus?"*
-> *"Show TVB performance for my standard links this week."*
+For an available TVB workflow use `affiliate_tvb_get_invitee_relation` with the same
+arguments. Read boolean `data[0].isInvitedByMe` after checking `code == "0"`. This is
+current direct ownership, independent of the historical trading window. It does not
+assert that trading data has arrived or that every metric is visible. A lookup error
+is not a false relationship; a false result does not reveal whether the UID exists.
 
-→ `affiliate_tvb_get_link_list` (paginated; filter by `linkType` = `standard`/`co_inviter` and
-`linkStatus` = `normal`/`abnormal`). Each row carries the link's valid invitees & traders,
-eligible volume, and accrued bonus.
+## CPS invitee cohorts
 
-## Invitee analysis
+> "Show invitees who joined yesterday, and their trading yesterday."
 
-> *"List my top 10 invitees by commission this quarter."*
-> *"Show invitees who joined this week."*
-> *"Who are my top derivatives traders?"*
-> *"Find invitees from Vietnam (KYC country VN)."*
+```json
+{
+  "name": "okx-affiliate-invitee-list",
+  "arguments": {
+    "periodType": "custom",
+    "begin": "<yesterday business-day start in Unix ms>",
+    "end": "<today business-day start minus 1 ms>",
+    "joinTimeBegin": "<same begin>",
+    "joinTimeEnd": "<same end>",
+    "page": "1",
+    "limit": "100",
+    "orderBy": "cTime",
+    "orderDir": "desc"
+  }
+}
+```
 
-These all hit `okx-affiliate-invitee-list` with different `orderBy` and filter parameters
-(`commissionCategory: DERIVATIVE`, `kycStatus: verified`, etc.).
+The join-time filter selects the cohort; begin/end select the metric window. Join-time
+bounds must be paired, span at most 90 days and begin within 180 days. Use `uid` for
+exact batch UID filtering (up to 100 distinct); CPS does not accept keyword. To find
+country or deposited-but-not-traded cohorts, filter visible returned values client-side:
+there are no countryCode, hasDeposit or hasTrade inputs.
 
-> ℹ️ The schema no longer has `hasDeposit` / `hasTrade` / `countryCode` filters that earlier
-> versions exposed. To find "deposited but never traded" or country-specific cohorts, the
-> agent will pull a list and filter client-side.
+CPS/TVB invitee-list default to 100 rows and accept up to 1000 per page
+(`limit: "1000"`); other list tools keep a 100-row maximum. Follow `totalPage` and label
+any top-N or budget-limited sample as partial.
 
-## Single user deep dive
+## TVB batch and region queries
 
-> *"Pull up details for UID 743072917935893796."*
-> *"What's user XYZ's lifetime trading volume and current month activity?"*
-> *"How much has UID ABC withdrawn vs deposited?"*
+> "Show these two TVB users in the EU region for the last 30 days."
 
-→ `okx-affiliate-invitee-detail` returns lifetime totals plus `volMonth` (current
-calendar-month volume — useful for spotting users who slowed down recently). Pass
-`periodType` (e.g. `last_7d` / `last_30d`) to also get `volPeriod`, that user's volume in the
-chosen window, in the same call — no need to page through the invitee list.
+```json
+{
+  "name": "affiliate_tvb_get_invitee_list",
+  "arguments": {
+    "uids": "<external UID 1>,<external UID 2>",
+    "inviteeSiteDC": "2",
+    "periodType": "last_30d",
+    "tradeType": "ALL",
+    "feeTier": ["0", "10"],
+    "page": "1",
+    "limit": "100"
+  }
+}
+```
 
-## Links and channels
+The feeTier filter above selects Regular and VIP1; omit it for all tiers. Use numeric
+codes as strings. `uids` accepts at most 100 distinct UIDs without spaces or empty
+items. An optional keyword is one exact UID and intersects with uids. Site omitted/0/2
+means EU, 1 means HK, 3 means US; 0 does not mean all sites.
 
-> *"List all my invite links sorted by trader count."*
-> *"Which co-inviter links did I get added to?"*
-> *"What's my best link by 24-hour commission?"*
+Rows are in `data[0].invitees`; `totalPage` is at the envelope level. One UID can occupy
+multiple fee-tier rows. `feeTierLevel` identifies the segment; do not discard repeated
+UIDs. Identity/account-level fields can repeat across rows, so do not sum asset ranges.
 
-→ `okx-affiliate-link-list`. The `commission24h` field surfaces hot channels.
+The summary in data[0] is **not narrowed by uids, keyword or inviteeSiteDC**. Report
+selected rows separately from that affiliate summary. When a row is missing, relation
+can help check current ownership; missing rows alone do not prove inactivity.
 
-## Sub-affiliate network (MLRS)
+## Single user detail
 
-> *"How are my sub-affiliates doing? Show top 10 by commission."*
-> *"Look up sub-affiliate UID 123456789's stats."*
+> "What are this user's lifetime CPS totals and recent volume?"
 
-→ `okx-affiliate-sub-affiliate-list`. The new schema is **lifetime-only** (no period
-filtering on this tool); for time-windowed sub-affiliate analysis use
-`okx-affiliate-invitee-list` with `subAffiliateUid` instead.
+Call `okx-affiliate-invitee-detail` with uid and `periodType: "last_30d"`.
+`volPeriod` is recent volume; `totalVol`, `totalCommission` and the other cumulative
+metrics remain lifetime. Without periodType, volPeriod is absent. Custom/begin/end are
+not supported on detail; use the list with uid for a custom window or period commission.
 
-## Co-inviter relationships
+> "Show this TVB user's withdrawals, assets and channel."
 
-> *"Show channels where I'm a co-inviter."*
+Call `affiliate_tvb_get_invitee_detail` with **only uid**. Use `wdAmt`,
+`assetRangeLower/Upper`, `firstDepositTime`, `level`/`feeTierLevel` and `channelNote`.
+Asset bounds are an interval, not an exact balance. `note` is the invitee remark;
+channelNote is the attributed channel's note. Hidden values stay unavailable. There
+is no per-invitee bonus, no period filter and no region parameter for detail queries.
 
-→ `okx-affiliate-co-inviter-list`
+## Links and sub-affiliates
 
-## Multi-tool prompts
+> "Which CPS link generated the most commission in the last 24 hours?"
 
-You can chain multiple tools in a single prompt — the agent will call them sequentially:
+Use `okx-affiliate-link-list`, paginate via totalPage and sort commission24h client-side.
+It has no orderBy or period inputs. For channels where you are the co-inviter use
+`okx-affiliate-co-inviter-list`.
 
-> *"Give me my last-30-days summary, then list the top 5 invitees by commission for the
-> same period."*
+> "Which links generated TVB bonus this week?"
 
-The agent calls `okx-affiliate-performance-summary` (`periodType: last_30d`) and then
-`okx-affiliate-invitee-list` (`periodType: last_30d`, `orderBy: rebate`, `orderDir: desc`,
-`limit: 5`), then summarizes.
+Use `affiliate_tvb_get_link_list` with `periodType: "this_week"`; optional filters are
+linkType=standard/co_inviter and linkStatus=normal/abnormal. Rank returned link metrics
+client-side, respecting hidden values.
 
-## Tips for getting good answers
+> "Show sub-affiliate lifetime performance and this month's invitee performance."
 
-- **Be specific about time windows.** "Recently" is ambiguous — "last 7 days" or
-  "March 2026" routes to the right `periodType`.
-- **Specify sort order** when you want the top N. "Top by commission" vs "top by volume"
-  changes which `orderBy` the agent uses.
-- **Iterate.** If a first answer is too coarse, follow up with "drill into the top entry" —
-  the agent will switch from list to detail.
-- **Ask for breakdowns** explicitly. "By category" tells the agent to either filter
-  (`commissionCategory: SPOT`) or surface the per-category breakdown from the
-  `details[]` array.
+Use `okx-affiliate-sub-affiliate-list` for lifetime data (no totalPage; bounded paging
+to an empty successful page). For period metrics, use CPS invitee-list with
+subAffiliateUid plus periodType. Do not pass a period to sub-affiliate-list.
+
+## Comparing recent activity with lifetime leaders
+
+Choose the lifetime top users first, then pass **those same UIDs** to CPS invitee-list's
+uid filter for last_30d. A user outside the recent top50 can still be active. Require
+visible period metrics before labeling inactivity; distinguish missing/hidden data from
+numeric zero. For TVB, use its uids filter and volume metrics, not CPS commission ranks.
+
+## Reading results
+
+Check both transport status and business code. Use Decimal/BigDecimal for amounts,
+retain booleans, report `""` as unavailable, guard zero denominators and keep CPS
+commission separate from TVB bonus. Pace requests and back off on 429/50011; do not
+assume a universal RPS value. Read uTime only where it is exposed.

@@ -1,9 +1,9 @@
 # OKX Affiliate MCP tools — quick reference
 
-After install, Hermes Agent exposes these eleven tools. The first six share the
-`okx-affiliate-` prefix (omitted below; actual names are
-`mcp_okx_affiliate_okx_affiliate_<tool>`); the five TVB tools have their own names (see the
-footnote):
+The full catalog has 7 CPS and 6 TVB tools. Availability depends on your region and
+account permissions; discover available tools through `tools/list`.
+CPS tools share the `okx-affiliate-` prefix (omitted below; Hermes names are
+`mcp_okx_affiliate_okx_affiliate_<tool>`); TVB tools use the names in the footnote:
 
 | Tool                              | What it returns                                                       |
 | --------------------------------- | --------------------------------------------------------------------- |
@@ -18,6 +18,8 @@ footnote):
 | `affiliate_tvb_get_invitee_list` †         | Paginated TVB invitee list + affiliate aggregates; filter/sort by fee tier, trade type, UID (a UID may span multiple fee-tier rows) |
 | `affiliate_tvb_get_invitee_detail` †       | Single TVB invitee by UID — identity, KYC, fee tier, trading/eligible volume, deposit (lifetime) |
 | `affiliate_tvb_get_link_list` †            | Paginated TVB performance per invite link / channel — valid invitees & traders, eligible volume, accrued bonus |
+| `invitee-relation` | Current direct invitation relationship; boolean isInvitedByMe |
+| `affiliate_tvb_get_invitee_relation` † | TVB workflow current direct invitation relationship |
 
 † Full canonical names (do **not** follow the `okx-affiliate-*` prefix convention); exposed by
 Hermes as `mcp_okx_affiliate_affiliate_tvb_get_*` (e.g.
@@ -25,6 +27,21 @@ Hermes as `mcp_okx_affiliate_affiliate_tvb_get_*` (e.g.
 
 Full parameter and field reference: see the upstream docs at
 <https://github.com/okx/growth-affiliate-tool/blob/master/docs/tools-reference.md>.
+
+## Calling rules
+
+- Choose CPS or TVB for the requested period. `50012` indicates a mode mismatch or
+  indeterminate mode; it is not an OAuth failure. Relation checks are current and
+  independent of historical mode.
+- Use Asia/Shanghai business windows. Custom requires both begin/end; do not combine
+  them with another named period. Unknown parameters are rejected on the nine
+  mode-validated endpoints.
+- CPS invitee-list uses `uid`, not keyword. TVB uses `uids`, plus an optional exact-UID
+  keyword and inviteeSiteDC (omitted/0/2=EU, 1=HK, 3=US).
+- CPS/TVB invitee-list default to 100 rows; maximum page size is 1000. UID batch
+  filters remain limited to 100 distinct UIDs.
+- Use totalPage where provided; TVB rows are in data[0].invitees. TVB summary does
+  not narrow with UID/site filters. Hidden empty strings are not zero.
 
 ## Natural-language prompts (examples)
 
@@ -35,3 +52,6 @@ Full parameter and field reference: see the upstream docs at
 - "Which whales in my top-50 LTV have gone inactive in the last 30 days?"
 
 Hermes will route these to the right tool automatically.
+
+- "Is this UID currently my direct invitee?"
+- "Show these TVB UIDs in the EU region for the last 30 days."

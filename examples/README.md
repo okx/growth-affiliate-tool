@@ -7,6 +7,14 @@ how to interpret the data, and what actions to recommend.
 Inspired by — and structurally compatible with — the
 [nuwa-skill](https://github.com/alchaincyf/nuwa-skill) `examples/` layout.
 
+These five playbooks use CPS commission metrics. For TVB, use the
+[TVB and relationship examples](../docs/usage-examples.md) and its volume/bonus contract;
+do not apply CPS commission formulas. Discover tools for the connected site before calling.
+
+CPS/TVB invitee-list default to 100 rows with a maximum of 1000 per page; UID batches
+remain capped at 100 distinct UIDs. Check business code, paginate via totalPage where
+provided, keep hidden strings unavailable and compare the same UID cohort over time.
+
 ## Scenarios
 
 | Scenario                                                                      | When the user might ask                                              |

@@ -6,10 +6,12 @@ Common errors and questions, with the actual fix.
 
 ### Q: I authenticated but every tool call returns empty data.
 
-The OAuth account you signed in with is **not** the OKX account that is enrolled as an
-Affiliate. The MCP only sees data for the connected affiliate.
+Check the business `code` first. An error is not an empty successful result. On success,
+empty data can reflect filters, region selection or data availability. Also confirm
+that the OAuth account is the affiliate you intended to connect.
 
-**Fix:**
+**If you connected the wrong account:**
+
 1. Sign out / revoke the wrong account at OKX → *Settings → Connected apps*.
 2. Re-run your client's MCP auth command (`/mcp` in Claude Code).
 3. Sign in with the correct affiliate account on the OKX consent page.
@@ -41,67 +43,95 @@ OKX → *Settings → Connected apps* → find your MCP server entry → *Revoke
 
 ## Tool errors
 
+### Q: What page size can I use?
+
+CPS and TVB **invitee-list** default to **100** rows when `limit` is omitted and accept
+up to **1000** rows per page. Use `"limit": "1000"` to request that size. Other list tools
+accept up to **100** rows per page. The UID batch filter accepts at most **100 distinct
+UIDs**, independently of page size.
+
+Send `page` and `limit` as positive integer strings within the documented range. Check
+the returned code and message for parameter errors before using the response data.
+
 ### Q: I get a 500 `system error` from `okx-affiliate-invitee-list`.
 
-The endpoint returns 500 when `limit ≥ 99`, even though the schema says max is 100. Bug
-acknowledged; pending OKX-side fix.
-
-**Fix:** Use `limit: "95"` or lower. For larger result sets, paginate.
-
-### Q: I passed `linkType: "whatever"` and still got all results.
-
-`okx-affiliate-link-list` and `okx-affiliate-co-inviter-list` **silently accept invalid
-enum values** for `linkType` / `linkStatus` and return all rows. Case-sensitive too —
-`STANDARD` is not the same as `standard`.
-
-**Fix:** Pass only the documented lowercase values: `standard` / `co_inviter`,
-`normal` / `abnormal`. After calling, sanity-check the returned `linkType` / `linkStatus`
-matches what you asked for.
+Retry with backoff. If a large page repeatedly fails, try a smaller page temporarily.
+A `500` error does not by itself identify page size as the cause or change the documented
+limits. If the issue persists, report the tool name, page size and error code without
+including tokens, authorization URLs or account data.
 
 ### Q: The response doesn't have a `total` count. How do I paginate?
 
-Correct — the response does not include a total or `hasNextPage` field.
+CPS invitee/link/co-inviter and TVB link return flat `data[]` plus a top-level string
+`totalPage`. TVB invitee-list places rows in `data[0].invitees[]`; its outer data array
+can contain a summary even when there are no invitee rows.
 
-**Fix:** Page through until you get an empty `data` array. Pseudo-code:
+Example for a bounded CPS invitee scan (`call` is the client's tool-call adapter):
 
 ```python
 page = 1
+page_budget = 20
 all_rows = []
-while True:
-    r = call("okx-affiliate-invitee-list", {"page": str(page), "limit": "95", ...})
-    rows = r["data"]
-    if not rows:
+while page <= page_budget:
+    r = call("okx-affiliate-invitee-list", {"page": str(page), "limit": "100"})
+    if str(r["code"]) != "0":
+        raise RuntimeError(f"Affiliate query failed: {r['code']}")
+    all_rows.extend(r["data"])
+    if page >= int(r["totalPage"]):
         break
-    all_rows.extend(rows)
     page += 1
+else:
+    raise RuntimeError("Page budget reached; results are partial")
 ```
 
-If you know you need only top N, set `limit` and call once. Avoid pulling more data than
-needed — rate limits are tight (~5 RPS).
+For TVB invitee-list, read `r["data"][0]["invitees"]` after checking code. Keep filters
+and limit constant across pages. **CPS sub-affiliate-list has no totalPage**: scan to an
+empty successful page with a request budget, and mark a budget-limited result as partial.
+
+### Q: Why is `keyword` rejected by CPS invitee-list?
+
+It is not a supported parameter. Use `uid` for exact filtering on up to 100 distinct
+comma-separated public UIDs. TVB invitee-list instead supports `uids` for a batch and
+`keyword` for one exact UID; if both are supplied, it takes their intersection.
+
+### Q: I get `50012` or a "Wrong endpoint" message.
+
+The requested period's end falls under a different CPS/TVB rebate mode, or that historical
+mode cannot be determined. Use the suite appropriate for that period when available;
+keep the requested time window. Do not reauthorize or treat this as zero performance.
+The two relation tools query current relationships independently of historical mode.
+
+### Q: A custom date range or an extra parameter returns 400.
+
+Pass begin/end together as Unix-ms strings with `periodType: "custom"`, or omit periodType.
+Other named periods cannot be combined with bounds; unknown period names return `51000`.
+CPS detail has no custom/begin/end; TVB detail only accepts uid. Nine mode-validated
+endpoints also reject unknown parameter names. See [period rules](period-type.md).
+
+TVB custom windows are limited to 90 days and a 180-day lookback. Missing or malformed
+parameters may produce different business codes; read the returned code and message.
+
+### Q: I passed an invalid link filter and got all results.
+
+CPS link/co-inviter queries may ignore invalid enum values. Use exact
+lowercase `standard` / `co_inviter` and `normal` / `abnormal` where supported. Parameter
+**name** validation and enum **value** validation are different; do not rely on fallback
+behavior or assume TVB has the same normalization.
 
 ### Q: 429 Too Many Requests.
 
-You are hitting the per-account rate limit. Bursting more than ~5 requests per second
-returns `code: 50011`.
+Pace requests and retry with exponential backoff, respecting retry guidance when present.
+Limits may vary by tool; five concurrent requests is not the same as five
+requests per second. Prefer monthly aggregates over hundreds of daily calls when that
+answers the question. Do not promise a universal 5-RPS allowance.
 
-**Fix:** Space your calls (a 200–500 ms delay between requests works for most workloads).
-If you are pulling a large multi-month trend, prefer fewer larger ranges over many small
-daily calls.
+### Q: Detail says "The user isn't your invitee", but I believe the relationship exists.
 
-### Q: `okx-affiliate-invitee-detail` returns "The user isn't your invitee".
-
-Code `51621` is returned for both *"valid UID but not your invitee"* and *"malformed UID"*.
-The distinction is not exposed.
-
-**Fix:** Verify the UID via `okx-affiliate-invitee-list` first. If it does not appear in
-your list, this MCP cannot return data for it.
-
-### Q: `okx-affiliate-performance-summary` returns 400 on a custom date range.
-
-Most likely your `begin` / `end` timestamps are wrong.
-
-**Fix:** Confirm both are passed, both are **Unix milliseconds** (not seconds, not
-YYYY-MM-DD), and the year is correct. `1743465600000` is **2025**-04-01, not 2026-04-01.
+Check the current **direct** relationship with `okx-affiliate-invitee-relation` or
+`affiliate_tvb_get_invitee_relation`, according to the available workflow. False can mean
+an invalid/unresolvable UID or no direct relationship; lookup failures are errors, not
+false. A true relation does not guarantee a row in a trading list, data freshness or
+metric-view permission. Missing rows alone do not prove a broken relationship or churn.
 
 ---
 
@@ -116,7 +146,7 @@ nothing else.
 ### Q: Can I use my Demo trading account?
 
 The MCP server does not currently expose demo affiliate data. The OAuth flow lets you toggle
-the *Demo trading* scope, but tool calls will return empty for demo-only accounts. Use a
+the *Demo trading* scope, but it does not enable this live affiliate workflow. Use a
 live affiliate account.
 
 ---
@@ -125,8 +155,9 @@ live affiliate account.
 
 ### Q: Are the timestamps UTC?
 
-Yes. `joinTime`, `firstTradeTime`, `kycTime`, `uTime`, `cTime` are all Unix **milliseconds**
-in UTC.
+These fields are encoded as Unix epoch **milliseconds**. Business day/month windows use
+**Asia/Shanghai (UTC+08:00)**, including custom-range conversion; epoch encoding does not
+make those windows UTC calendar days. See [period rules](period-type.md).
 
 ### Q: Are the financial fields period-scoped or lifetime?
 
@@ -152,15 +183,41 @@ digits; converting to a JSON number can lose precision in some clients. Always p
 
 ### Q: How fresh is the data?
 
-The `uTime` field on every response tells you when OKX last refreshed the underlying
-aggregates. Snapshots typically lag real-time by 30–60 minutes for high-fanout metrics like
-`traderCnt` and `vol`. New invitees and deposits appear within a few minutes.
+Use `uTime` on responses that expose it; it may be empty and is not present on every
+endpoint. TVB bonus accrues hourly, but that does not guarantee a maximum one-hour lag.
+Report the returned snapshot time or say it is unavailable. Relation tools read current
+relationships independently of the trading aggregates.
 
 ### Q: Where did `hasDeposit` / `hasTrade` / `countryCode` filters go?
 
 Removed in the recent MCP overhaul. To find "deposited but never traded" cohorts, pull the
 invitee list and filter client-side (`depAmt > 0 && totalVol === 0`). For country filtering,
 filter the response by the `country` field.
+
+### Q: Why does a TVB metric contain an empty string?
+
+`""` means hidden or unavailable, not zero. Program eligibility and per-field permissions
+can hide counts, volume, deposits, withdrawals, asset ranges and first-event times. Keep
+these values out of arithmetic and report coverage. A visible `"0"` is a numeric zero.
+Sorting by an invisible deposit/volume metric may also be denied.
+
+### Q: My TVB UID/site filter changes the rows but not the summary. Is that a bug?
+
+The summary covers the affiliate's selected period, tradeType and feeTier. The uids,
+keyword and inviteeSiteDC filters affect only the invitee rows. It is not the selected users' or selected site's total. Even an empty
+invitees array can accompany a nonzero summary. `totalPage` counts the filtered rows.
+
+### Q: Does inviteeSiteDC = 0 query every site?
+
+No. Omitted, `"0"` and `"2"` select EU; `"1"` selects HK; `"3"` selects US. This is a
+TVB list data filter, not an instruction to change the MCP URL or OAuth resource. TVB
+detail accepts only uid; no region parameter is needed.
+
+### Q: Can I calculate a user's exact current assets or TVB bonus?
+
+TVB exposes asset **range bounds**, not an exact balance, and does not expose per-invitee
+bonus. Lifetime deposits minus withdrawals are net flows, not current assets. Bonus is
+available at affiliate, fee-tier and link level; accrued bonus is not necessarily settled.
 
 ---
 

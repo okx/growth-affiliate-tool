@@ -27,4 +27,8 @@ If `aud` is not the affiliate MCP, the `resource` parameter was wrong somewhere.
 
 The cheapest way to confirm the token actually works is to call the MCP endpoint with `Authorization: Bearer <access_token>`. Exact tool names depend on the MCP's published schema; consult the OKX Affiliate MCP documentation for the current tool list.
 
-Return code 200 with a JSON body = healthy. Return code 401 = token rejected (try `refresh.py`, then re-auth).
+A successful `tools/list` verifies discovery, not business-query access. Use the
+available summary tool for the account's mode and require business `code == "0"`.
+HTTP 200 can carry a business failure; `50012` is a mode/period issue, not a reason to
+refresh credentials. Return code 401 means the token was rejected (try `refresh.py`,
+then re-auth). Inspect only the needed claims locally; never include tokens in reports.

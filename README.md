@@ -46,7 +46,7 @@ You    ❯ Which whales are slipping?
 
 Agent  ❯ ⚠️ Lifetime top 50 → only 23 still active.
          🔴 Cashed out:  UID …K1L2 ($104K LTV, withdrew 95% of $10M)
-         🟡 Parked:      UID …M3N4 ($26K LTV, kept 94% on platform) ← easiest win
+         🟡 Low withdrawals: UID …M3N4 ($26K LTV, withdrew 6% of lifetime deposits) ← check recent activity
          🟠 Decaying:    UID …P5Q6 ($18K LTV, 30d volume = 0)
          Combined LTV at risk: $208K (~46% of node's 12-month commission).
 ```
@@ -86,6 +86,10 @@ You can always re-run `/mcp` (or your agent's equivalent) to widen scopes later.
 
 ## Tools at a glance
 
+The catalog covers **7 CPS and 6 TVB tools**. Availability depends on your region and
+account permissions; use the connected server's `tools/list` to see available tools.
+Use the endpoint and OAuth resource from your installation guide.
+
 | #  | Tool                                  | Purpose                                              |
 | -- | ------------------------------------- | ---------------------------------------------------- |
 | 1  | `okx-affiliate-performance-summary`   | Aggregate metrics — invitees, deposits, volume, commission, broken down by Spot / Derivatives / BSC |
@@ -99,6 +103,14 @@ You can always re-run `/mcp` (or your agent's equivalent) to widen scopes later.
 | 9  | `affiliate_tvb_get_invitee_list`      | Paginated TVB invitee list + affiliate-level aggregates; filter/sort by fee tier, trade type, UID (a UID may span multiple fee-tier rows) |
 | 10 | `affiliate_tvb_get_invitee_detail`    | Single TVB invitee lookup by UID — identity, KYC, fee tier, trading/eligible volume, deposit (lifetime totals) |
 | 11 | `affiliate_tvb_get_link_list`         | Paginated TVB performance per invite link / channel — valid invitees & traders, eligible volume, accrued bonus |
+| 12 | `okx-affiliate-invitee-relation` | Check the current direct invitation relationship (CPS workflow) |
+| 13 | `affiliate_tvb_get_invitee_relation` | Check the current direct invitation relationship (TVB workflow) |
+
+> **Calling rules:** business windows use Asia/Shanghai. CPS/TVB invitee-list default
+> to **100** rows, with a maximum of **1000** per page. Request that size with
+> `limit: "1000"`. UID filters still cap at 100 distinct UIDs. TVB supports `uids` and
+> `inviteeSiteDC`, but those filters do not narrow the affiliate summary. Hidden `""`
+> values are not zero; mode mismatches can return `50012`.
 
 Full parameters and return fields → [`docs/tools-reference.md`](docs/tools-reference.md).
 

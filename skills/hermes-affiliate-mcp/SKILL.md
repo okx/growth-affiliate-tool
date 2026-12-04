@@ -15,7 +15,9 @@ metadata:
 Install, authorize, and keep alive the OKX Growth Affiliate MCP
 (`https://www.okx.com/api/v1/mcp/growth-affiliate-mcp`) on Hermes Agent.
 
-After install, Hermes exposes 11 tools (named `mcp_okx_affiliate_*`):
+Discover the connected server's tools after install. Availability depends on your region
+and account permissions. Hermes adds a client prefix (`mcp_okx_affiliate_*`).
+The full canonical catalog covers 7 CPS and 6 TVB tools:
 
 - `okx-affiliate-performance-summary`
 - `okx-affiliate-invitee-list`
@@ -23,11 +25,13 @@ After install, Hermes exposes 11 tools (named `mcp_okx_affiliate_*`):
 - `okx-affiliate-link-list`
 - `okx-affiliate-sub-affiliate-list`
 - `okx-affiliate-co-inviter-list`
+- `okx-affiliate-invitee-relation` (current direct relationship)
 - `affiliate_tvb_get_performance_summary` (TVB / Trading Volume Bonus summary)
 - `affiliate_tvb_get_tier_breakdown` (TVB bonus by invitee fee tier)
 - `affiliate_tvb_get_invitee_list` (TVB invitee list + aggregates)
 - `affiliate_tvb_get_invitee_detail` (single TVB invitee by UID)
 - `affiliate_tvb_get_link_list` (TVB performance per invite link)
+- `affiliate_tvb_get_invitee_relation` (current direct relationship)
 
 See `reference/tools-overview.md` for what each one returns.
 

@@ -1,7 +1,7 @@
 ---
 name: high-potential-invitees
 description: |
-  Use this skill when the user wants a curated list of invitees worth nurturing — fresh deposits without trading, mid-tier traders showing momentum, KYC-verified users who haven't deposited, recently activated whales. Triggers: "find high potential users", "who should I reach out to", "潜力用户", "give me a list of users to nurture", "rescue list", "high LTV candidates". Also use when the user asks for a multi-tier prioritization (P0/P1/P2). Do NOT use for a single user deep dive (use `whale-deep-dive`) or for a generic daily briefing (use `daily-briefing`).
+  Use this skill for CPS affiliate analysis when the user wants a curated list of invitees worth nurturing — fresh deposits without trading, mid-tier traders showing momentum, KYC-verified users who haven't deposited, recently activated whales. Triggers: "find high potential users", "who should I reach out to", "潜力用户", "give me a list of users to nurture", "rescue list", "high LTV candidates". Also use when the user asks for a multi-tier prioritization (P0/P1/P2). Do NOT use for a single user deep dive (use `whale-deep-dive`) or for a generic daily briefing (use `daily-briefing`).
 ---
 
 # High-potential invitees — multi-tier prioritization
@@ -20,6 +20,13 @@ expected return on outreach effort.
 
 ## What the agent does
 
+This workflow uses **CPS commission metrics**. Discover the available tools and use it
+only for a CPS-compatible period; `50012` is a mode/period error, not zero performance.
+For a TVB request, use its available volume/bonus tools and do not apply CPS commission
+formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
+`""` values unavailable and guard zero denominators. Do not classify missing rows as
+inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+
 The MCP has no built-in "high potential" filter, so the agent pulls several lenses and
 intersects them client-side.
 
@@ -36,8 +43,9 @@ intersects them client-side.
 }
 ```
 
-Filter rows where `depAmt > 0 && totalVol < depAmt * 5`. These have fresh capital and need
-a nudge within 24–48 hours before they cash out or stay dormant.
+Separate visible `depAmt > 0 && totalVol == 0` from low-turnover users whose
+`0 < totalVol < depAmt * 5`; do not call the second group "never traded". Report this
+as a top-depositor sample unless the full cohort has been paged.
 
 ### Lens B — top traders with growing volume (P1 VIP-upgrade candidates)
 
@@ -57,22 +65,24 @@ full commission while doing whale-tier volume — give them VIP1 and they'll tra
 
 ### Lens C — newly joined and producing (P0 star activators)
 
-Pull the newest invitees (last 7 days) sorted by lifetime rebate:
+Select invitees who joined during the previous 7 complete business days and rank
+their performance in that same window:
 
 ```json
 {
   "name": "okx-affiliate-invitee-list",
   "arguments": {
     "page": "1", "limit": "30",
-    "orderBy": "cTime", "orderDir": "desc",
-    "periodType": "total"
+    "orderBy": "rebate", "orderDir": "desc",
+    "periodType": "last_7d",
+    "joinTimeBegin": "<7 business days ago at 00:00 Asia/Shanghai in ms>",
+    "joinTimeEnd": "<today 00:00 Asia/Shanghai in ms minus 1>"
   }
 }
 ```
 
-From those rows, keep only ones whose `joinTime` is within the last 7 UTC days, then sort
-by `totalCommission` descending. The top 3–5 with non-trivial volume in their first week
-are the "star activators" — they're already paying and most likely to scale.
+The top 3–5 with visible, nonzero first-week volume are candidate "star activators".
+The join-time bounds select users independently of the period metrics.
 
 ### Lens D — KYC-verified, never deposited (P3 soft-conversion)
 
@@ -107,8 +117,8 @@ the cheapest cohort to convert with a first-deposit bonus.
 🎯 High-potential invitees — <YYYY-MM-DD>
 
 🔥 P0 — Rescue (deposited last 7d, didn't trade)
-| UID         | Joined     | Deposit | Volume | Days idle |
-| ...XXXXXX   | YYYY-MM-DD | $X,XXX  | $0     | N         |
+| UID         | Joined     | Deposit | Volume | Observed window |
+| ...XXXXXX   | YYYY-MM-DD | $X,XXX  | $0     | Previous 7 complete days |
 
 Action: 24–48h DM with first-trade rebate or Flash Earn pitch.
 
@@ -150,8 +160,12 @@ Action: drip campaign with first-deposit bonus.
 
 - **`hasDeposit` / `hasTrade` filters were removed in the new MCP** — you must filter
   client-side after pulling the list.
-- **`keyword` is currently broken** (returns same rows regardless of input) — do not try
-  to filter by UID via the API; pull list and filter client-side.
+- **CPS keyword is unsupported and rejected.** Use uid for exact filtering on up to
+  100 distinct comma-separated public UIDs.
 - **Star activator window**: use 7 days, not 24 hours — same-day volume on a fresh account
   is too small to rank meaningfully.
-- **Don't paginate past `limit: "95"`** — the API returns 500 on `limit ≥ 99`.
+- **Page through totalPage when complete coverage is needed.** Default size is 100;
+  use an explicit limit to request up to 1000 rows per page. Label top-N/budget-limited results
+  as partial; a cohort percentage needs a complete, comparable denominator.
+- **No lastTradeTime is exposed.** Report "no observed trading in the selected window"
+  instead of inventing an exact number of idle days.

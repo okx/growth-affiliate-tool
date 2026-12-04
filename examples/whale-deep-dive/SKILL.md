@@ -1,7 +1,7 @@
 ---
 name: whale-deep-dive
 description: |
-  Use this skill when the user wants everything known about a single invitee — lifetime totals, recent activity, KYC details, deposit/withdrawal history, and what to do next. Triggers: "pull up UID X", "give me everything on user Y", "deep dive on Z", "prep me to DM user A", "what's user B's history", "show me X's last 30 days". The user usually provides a UID inline. Do NOT use for multi-user lists (use `high-potential-invitees` or `churn-rescue` instead).
+  Use this skill for CPS affiliate analysis when the user wants everything known about a single invitee — lifetime totals, recent activity, KYC details, deposit/withdrawal history, and what to do next. Triggers: "pull up UID X", "give me everything on user Y", "deep dive on Z", "prep me to DM user A", "what's user B's history", "show me X's last 30 days". The user usually provides a UID inline. Do NOT use for multi-user lists (use `high-potential-invitees` or `churn-rescue` instead).
 ---
 
 # Whale deep dive — single user history & state
@@ -20,6 +20,13 @@ a credible outreach message.
 
 ## What the agent does
 
+This workflow uses **CPS commission metrics**. Discover the available tools and use it
+only for a CPS-compatible period; `50012` is a mode/period error, not zero performance.
+For a TVB request, use its available volume/bonus tools and do not apply CPS commission
+formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
+`""` values unavailable and guard zero denominators. Do not classify missing rows as
+inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+
 ### Step 1 — Lifetime detail
 
 ```json
@@ -27,7 +34,7 @@ a credible outreach message.
 ```
 
 Returns:
-- `affiliateCode` — which channel they came through
+- `affiliateCode` — attributed channel display identity: name → ID → empty string
 - `region`, `level`, `inviteeLevel`, `inviteeRebateRate`
 - `joinTime`, `kycTime`, `firstTradeTime`
 - `depAmt`, `wdAmt` — lifetime deposits and withdrawals
@@ -38,8 +45,10 @@ Returns:
 > Tip: add `"periodType": "last_30d"` to this same call to get `volPeriod` (30-day volume)
 > in one shot — no second call needed for period volume.
 
-If the call returns `code: 51621 "The user isn't your invitee"`, stop — either the UID is
-typo'd or they aren't yours. Suggest the user double-check.
+If the call returns `51621`, stop reading its data and use the available CPS relation
+tool to check current direct ownership. False does not distinguish invalid UID from
+no direct relation. True does not guarantee metric visibility or data availability;
+report any remaining detail-access failure without inventing lifetime values.
 
 ### Step 2 — Period slices
 
@@ -69,7 +78,8 @@ query `invitee-list` and pin the row with the exact-match `uid` filter (one row,
 }
 ```
 
-If the row is absent for `last_30d`, the user is effectively dormant for that period.
+If the row is absent, mark period activity unknown. Check current direct ownership
+with relation when needed; only visible zero metrics support "no observed trading".
 
 ### Step 3 — Compute derived signals
 
@@ -83,8 +93,9 @@ If the row is absent for `last_30d`, the user is effectively dormant for that pe
 
 ### Step 4 — Find their invite link / channel context
 
-Cross-reference `affiliateCode` with `okx-affiliate-link-list` to see how the channel as a
-whole is doing — was this user a one-off win or part of a productive cohort?
+Cross-reference the attributed channel display identity with link-list's channelName
+or channelId, accounting for name ambiguity. This provides lifetime/24h context only;
+it cannot establish historical channel performance for an arbitrary period.
 
 ## Insights to extract
 
@@ -110,14 +121,14 @@ whole is doing — was this user a one-off win or part of a productive cohort?
 💰 Lifetime totals
 • Deposited: $X,XXX,XXX
 • Withdrawn: $X,XXX,XXX (X%)
-• Capital on platform: $XXX,XXX
+• Net lifetime deposits minus withdrawals: $XXX,XXX (not current assets)
 • Trading volume: $X.XXM
 • Commission to you: $X,XXX (lifetime), avg $XXX/month
 
 📈 Recent activity
 • Last 30 days: $X rebate / $XK volume
 • Last 7 days:  $X rebate / $XK volume
-• This month so far: $X rebate
+• This month so far: $X volume (volMonth)
 • Trend: <accelerating / steady / slowing / dormant>
 
 🎯 Outreach prep
@@ -129,8 +140,8 @@ whole is doing — was this user a one-off win or part of a productive cohort?
 ## Recommended follow-ups
 
 - *"Draft a DM to this user"* — based on outreach prep
-- *"Pull other users from the same channel"* — switch to `acquisition-trends` filtered by
-  `affiliateCode`
+- *"Pull other users from the same channel"* — filter returned invitee-list channelName
+  values client-side, with pagination/coverage noted; there is no affiliateCode input
 - *"Compare this user to my top 3 whales"* — call the skill again for each whale and
   produce a side-by-side
 - *"When did they last trade?"* — see `churn-rescue` step 5 (probe backward in 30-day
@@ -141,12 +152,16 @@ whole is doing — was this user a one-off win or part of a productive cohort?
 - **`invitee-detail` now takes `periodType`** for a period-scoped `volPeriod` (volume only);
   all its other totals stay lifetime. For period *rebate*, use `invitee-list` filtered by the
   exact-match `uid` parameter (a single row — no client-side pagination needed). The old
-  `keyword` substring filter is broken in the current MCP — use `uid` instead.
-- **`volMonth` resets at UTC start of each calendar month.** On the 1st of the month it
-  will be ~$0 for everyone; don't conclude churn from this alone.
+  `keyword` parameter is unsupported and rejected — use `uid` instead.
+- **Current-month volume can be low at the start of a business month.** Business
+  windows use Asia/Shanghai; do not conclude churn from a short partial month.
 - **Withdrawal ratio is lifetime.** A user can have a 70% withdrawal ratio because of one
   big cash-out a year ago, then re-deposit and stay active. Cross-check with `volMonth`
   before concluding.
 - **`accFee` (lifetime fees paid by user) is roughly 3× `totalCommission`** at default
   rebate rates. If the ratio is off, the user is on a non-standard rebate split — pull
   `inviteeRebateRate` to see.
+
+- **Deposits minus withdrawals are net flows, not current assets.** For a TVB-specific
+  request use available TVB detail and report its asset interval; never infer per-user
+  TVB bonus or reuse CPS commission ratios.
