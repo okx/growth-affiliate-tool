@@ -1,7 +1,7 @@
 ---
 name: acquisition-trends
 description: |
-  Use this skill when the user wants to analyze acquisition or performance trends over multiple months — new invitees per month, conversion rate trajectory, monthly commission, daily-active-trader trends. Triggers: "拉新趋势", "近 N 个月的拉新", "monthly trend", "show me the last 6 months", "DAT history", "when was my peak", "analyze acquisition over time", "what's the YoY". Do NOT use for single-day briefings (use `daily-briefing`) or single-user history (use `whale-deep-dive`).
+  Use this skill for CPS affiliate analysis when the user wants to analyze acquisition or performance trends over multiple months — new invitees per month, conversion rate trajectory, monthly commission, daily-active-trader trends. Triggers: "拉新趋势", "近 N 个月的拉新", "monthly trend", "show me the last 6 months", "DAT history", "when was my peak", "analyze acquisition over time", "what's the YoY". Do NOT use for single-day briefings (use `daily-briefing`) or single-user history (use `whale-deep-dive`).
 ---
 
 # Acquisition trends — multi-month performance analysis
@@ -21,6 +21,13 @@ them.
 
 ## What the agent does
 
+This workflow uses **CPS commission metrics**. Discover the available tools and use it
+only for a CPS-compatible period; `50012` is a mode/period error, not zero performance.
+For a TVB request, use its available volume/bonus tools and do not apply CPS commission
+formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
+`""` values unavailable and guard zero denominators. Do not classify missing rows as
+inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+
 ### Step 1 — Choose the window
 
 Default to 12 months if user says "trend" / "history" without a number. For specific
@@ -34,14 +41,15 @@ Loop over each month in the window:
 {
   "name": "okx-affiliate-performance-summary",
   "arguments": {
-    "begin": "<month start ms>",
-    "end":   "<month end ms>"
+    "begin": "<month start Asia/Shanghai in Unix ms>",
+    "end":   "<next month start Asia/Shanghai in Unix ms minus 1>"
   }
 }
 ```
 
-Cap parallelism at ≤ 5 concurrent calls; the endpoint rate-limits with `code: 50011`.
-Insert a 200–500 ms delay between batches.
+Pace requests according to the endpoint limits and back off on 429/50011. A concurrency
+cap does not enforce an RPS limit. Keep failed or mode-incompatible months marked as
+unavailable; do not fill them with zero or combine CPS commission with TVB bonus.
 
 ### Step 3 — For finer-grained trends, pull daily data
 
@@ -52,15 +60,15 @@ day-by-day over the window:
 {
   "name": "okx-affiliate-performance-summary",
   "arguments": {
-    "begin": "<day 00:00:00 UTC ms>",
-    "end":   "<day 23:59:59 UTC ms>"
+    "begin": "<day 00:00:00 Asia/Shanghai in Unix ms>",
+    "end":   "<next day 00:00:00 Asia/Shanghai in Unix ms minus 1>"
   }
 }
 ```
 
-90 days = 90 calls. Run serially with `sleep 0.4` between requests to avoid 429s. For >180
-days, suggest the user request only monthly granularity unless they truly need the daily
-resolution.
+90 days = 90 calls. Prefer serial requests with pacing and retry backoff. For long
+histories, use monthly granularity unless daily resolution is needed. This is a query
+budget choice, not the TVB 180-day custom-window constraint applied to CPS.
 
 ### Step 4 — Cache aggregates
 
@@ -70,7 +78,9 @@ Save results as CSV (one row per period) for follow-up analysis without re-pulli
 date,invitees,firstTimeTrader,traderCnt,depAmt,vol,commission
 ```
 
-Use the `details[]` array from the response to sum across SPOT/DERIVATIVE/BSC.
+Use details[] to sum commission and volume across products with Decimal arithmetic.
+Trader/first-trader counts can overlap across categories; keep them by category unless
+a distinct overall count is actually provided. Do not manufacture a deduplicated count.
 
 ## Insights to extract
 
@@ -124,22 +134,22 @@ campaign timestamps, etc.
 
 ## Recommended follow-ups
 
-- *"Why did <month> spike?"* — pull the channel-level (`okx-affiliate-link-list`) data for
-  that month to see if a specific link drove it
+- *"Why did <month> spike?"* — inspect the period's invitee data. CPS link-list has only
+  lifetime/24h metrics, so it cannot establish channel commission for a past month
 - *"Cross-reference with BTC price"* — pull a price chart from blockbeats and overlay
 - *"Who were the top users in <peak month>?"* — re-run `high-potential-invitees` with
   the peak month's date range and see if they're still active
 
 ## Gotchas
 
-- **Custom-range timestamps are Unix milliseconds** in UTC. `int(datetime(2026,4,1).timestamp()*1000)`
-  in Python. Off-by-year mistakes are common.
+- **Custom bounds use Asia/Shanghai dates**, then epoch milliseconds. In Python attach
+  `ZoneInfo("Asia/Shanghai")` explicitly; never rely on the machine's local timezone.
 - **Months have different lengths** — when comparing MoM, normalize daily averages or be
   explicit about absolute vs. per-day numbers.
-- **The endpoint returns 429 above ~5 RPS**, then succeeds again seconds later. Build retry
-  logic with exponential backoff; do not panic on a single 429.
-- **`okx-affiliate-sub-affiliate-list` is lifetime-only** in the new MCP — for time-windowed
-  sub-affiliate analysis pull `invitee-list` with `subAffiliateUid`... but that filter is
-  currently broken, so client-side filtering is needed.
+- **Respect the endpoint's rate limit.** Retry 429/50011 with exponential backoff;
+  do not assume a universal 5-RPS allowance.
+- **Sub-affiliate-list is lifetime-only.** For time-windowed sub-affiliate analysis,
+  use invitee-list with `subAffiliateUid` and the requested window; check the response
+  code rather than applying a historical "broken filter" workaround.
 - **For long backfills**, consider chunked monthly calls (12–24 calls) rather than daily
   (300+ calls). The user usually wants the shape, not every day.

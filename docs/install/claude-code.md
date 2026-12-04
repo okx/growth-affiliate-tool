@@ -128,8 +128,9 @@ Ask Claude Code:
 
 > *Show me my affiliate performance.*
 
-It should call `okx-affiliate-performance-summary` and return numbers. If it does, you are
-done.
+Discover the available tools first, then use the summary tool matching your CPS/TVB
+mode. Confirm business `code: "0"`; HTTP 200 alone does not verify a successful query.
+A `50012` mode error is not an OAuth failure.
 
 ## Troubleshooting
 
@@ -139,7 +140,8 @@ done.
 | Browser does not open                                            | Copy the URL Claude Code prints and open it manually                                    |
 | `Authentication failed` in terminal                              | Make sure your OKX account is an Affiliate; check you did not block third-party cookies |
 | 401 on tool calls hours later                                    | Token expired (≈ 1 h). Re-run `/mcp` once or just retry the tool call                   |
-| `500 system error` from `okx-affiliate-invitee-list`             | The `limit` parameter was ≥ 99. Cap it at `"95"`                                       |
+| `500 system error` from invitee-list | Inspect the business error and retry with backoff or a smaller page. Default 100, production max 1000; the historical 95 workaround is not the page-size contract |
+| `50012` / Wrong endpoint | Use the CPS/TVB suite matching the requested period; do not repeat OAuth |
 
 For more, see [`docs/faq.md`](../faq.md).
 

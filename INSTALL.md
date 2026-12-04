@@ -43,8 +43,9 @@ After registering the MCP via the client-specific command/file:
    - On the consent screen, **leave Live Trading → Read-only checked**, leave everything
      else **off**, then click *Authorize access*.
 3. **Wait** — the agent's terminal will show *Authentication successful*.
-4. **Verify** — call `okx-affiliate-performance-summary` with no arguments. A 200 with
-   `data[0].details[].commission` and `vol` numbers means you are good.
+4. **Verify** — discover tools with `tools/list`, then call the available summary tool
+   for the account's CPS or TVB mode. Check business `code == "0"` before reading data.
+   HTTP 200 alone is not success; `50012` is a mode/period issue, not an OAuth failure.
 
 > ⚠️ Do **not** request `live:trade`, `live:earn`, or `live:asset_transfer` — this MCP only
 > needs read scope. Asking for write scopes is unnecessary and will alarm the user.
@@ -65,7 +66,8 @@ After registering the MCP via the client-specific command/file:
 | ------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- |
 | `401 Unauthorized` after install                        | OAuth not yet completed                     | Run the client's MCP auth command           |
 | `401` after working previously                          | Access token expired (lifetime ≈ 1 h)        | Most clients refresh automatically — re-run the request, or trigger MCP reconnect |
-| `500 system error` from `okx-affiliate-invitee-list`    | `limit` was ≥ 99 (server bug)               | Use `"limit": "95"` or smaller |
+| `500 system error` from invitee-list | Backend/query failure; inspect code and message | Retry with backoff or a smaller page; see FAQ. Default 100, production max 1000; 95 is not a contract limit |
+| `50012` / Wrong endpoint | CPS/TVB mode does not match the requested period | Select the correct suite for that period; do not reauthorize |
 | `okx-affiliate-link-list` filter ignored               | Invalid enum (typo, wrong case)             | Use lowercase exact values: `standard`/`co_inviter`, `normal`/`abnormal` |
 | `invalid_grant: resource does not match`               | Custom OAuth client missing `resource` param | Use a supported client (see Q1) — Hermes and OpenClaw both need the bundled skill workaround |
 

@@ -59,7 +59,9 @@ Ask Codex:
 
 > *Show me my affiliate performance.*
 
-It should call `okx-affiliate-performance-summary` and return numbers.
+Discover the available tools, then call the summary matching the account's CPS/TVB
+mode. Require business `code: "0"`; HTTP 200 alone is not success. A `50012` response
+is a mode/period issue, not an OAuth failure.
 
 ## Troubleshooting
 

@@ -1,7 +1,7 @@
 ---
 name: daily-briefing
 description: |
-  Use this skill when the user wants yesterday's (or today-so-far) affiliate node performance — commission, deposits, new invitees, top traders, top depositors, and action items for the day. Triggers: "yesterday's data", "morning report", "daily briefing", "节点日报", "看下昨日表现", "今天节奏怎么样", "EOD report", "where am I at today". Do NOT use for multi-week or quarterly trends (use `acquisition-trends` instead). Do NOT use for a single user deep dive (use `whale-deep-dive`).
+  Use this skill for CPS affiliate analysis when the user wants yesterday's (or today-so-far) affiliate node performance — commission, deposits, new invitees, top traders, top depositors, and action items for the day. Triggers: "yesterday's data", "morning report", "daily briefing", "节点日报", "看下昨日表现", "今天节奏怎么样", "EOD report", "where am I at today". Do NOT use for multi-week or quarterly trends (use `acquisition-trends` instead). Do NOT use for a single user deep dive (use `whale-deep-dive`).
 ---
 
 # Daily briefing — yesterday's affiliate node performance
@@ -20,7 +20,15 @@ items the user can execute in the next 24 hours.
 
 ## What the agent does
 
-Make these calls in parallel (rate-limit-friendly: ≤ 5 RPS):
+This workflow uses **CPS commission metrics**. Discover the available tools and use it
+only for a CPS-compatible period; `50012` is a mode/period error, not zero performance.
+For a TVB request, use its available volume/bonus tools and do not apply CPS commission
+formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
+`""` values unavailable and guard zero denominators. Do not classify missing rows as
+inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+
+Pace these reads according to the endpoint limits and back off on 429/50011.
+Concurrency is not a requests-per-second limit.
 
 ### 1. Yesterday's headline numbers
 
@@ -28,8 +36,8 @@ Make these calls in parallel (rate-limit-friendly: ≤ 5 RPS):
 {
   "name": "okx-affiliate-performance-summary",
   "arguments": {
-    "begin": "<yesterday 00:00:00 UTC in ms>",
-    "end":   "<yesterday 23:59:59 UTC in ms>"
+    "begin": "<yesterday 00:00:00 Asia/Shanghai in Unix ms>",
+    "end":   "<today 00:00:00 Asia/Shanghai in Unix ms minus 1>"
   }
 }
 ```
@@ -78,20 +86,24 @@ Make these calls in parallel (rate-limit-friendly: ≤ 5 RPS):
 {
   "name": "okx-affiliate-invitee-list",
   "arguments": {
-    "page": "1", "limit": "30",
+    "page": "1", "limit": "100",
     "orderBy": "cTime", "orderDir": "desc",
-    "periodType": "total"
+    "begin": "<yesterday begin ms>", "end": "<yesterday end ms>",
+    "joinTimeBegin": "<yesterday begin ms>",
+    "joinTimeEnd": "<yesterday end ms>"
   }
 }
 ```
 
-Filter rows whose `joinTime` falls within yesterday's UTC window — these are the new
-invitees from yesterday.
+The join-time bounds select yesterday's new invitees; begin/end restrict their metrics
+to the same business day. Follow totalPage to cover the cohort before reporting a
+cohort-wide count or conversion rate. Label partial scans explicitly.
 
 ## Insights to extract
 
-For each top depositor, **flag bag-sitters** (`depAmt > 0` && `totalVol < depAmt * 5`).
-These are 24-hour rescue priorities.
+For each top depositor, distinguish **no observed trading** (`depAmt > 0` and
+`totalVol == 0`) from **low turnover** (`0 < totalVol < depAmt * 5`). Use only visible
+values; a top-depositor sample does not establish the whole cohort's behavior.
 
 For each top trader on Regular tier, **flag VIP1 upgrade candidates** (`feeTierRank == "0"`
 + `totalVol > $100K` in the day). They're paying you full commission rates while doing
@@ -150,10 +162,11 @@ After the briefing, offer one of:
 
 - **Custom-range timestamps are Unix milliseconds**, not `YYYY-MM-DD`. Year matters —
   `1743465600000` is **2025-04-01**, not 2026.
-- **`begin` is inclusive at 00:00:00; `end` is inclusive at 23:59:59**. Off-by-one second
-  matters when comparing day-on-day.
-- **Yesterday's data may still be settling at UTC midnight**. The `uTime` field on the
-  response tells you the freshness. If `uTime` is < 1 hour past midnight UTC, the numbers
-  may revise upward as late trades clear.
-- **No `total` field in invitee-list responses** — for "yesterday's depositors total", count
-  the rows you get and paginate until empty if needed.
+- **Build inclusive business-day bounds** using Asia/Shanghai: begin at midnight,
+  end at the next midnight minus one millisecond. Do not add periodType=total to bounds.
+- **Data can arrive late.** Report uTime where supplied; it is not on every response
+  and does not imply a guaranteed refresh delay.
+- **Use totalPage** for invitee-list. Default page size is 100; production permits
+  an explicit limit up to 1000. Top-N lists are samples, not cohort totals.
+- **Counts across product categories may overlap.** Do not sum traderCnt or
+  firstTraderCnt into a distinct-user count.

@@ -52,4 +52,6 @@ with urllib.request.urlopen(req, timeout=15) as r:
     print(r.status, r.read()[:300])
 ```
 
-Return code 200 with a JSON body = healthy. Return code 401 = token rejected (try `refresh.py`, then re-auth). Return code 403 with Cloudflare 1010 = User-Agent header is missing or non-browser.
+A successful `tools/list` confirms discovery only. Verify business access with the
+available CPS/TVB summary and require `code == "0"`; HTTP 200 can contain a business
+failure. A `50012` mode/period error does not require reauthorization. Return code 401 = token rejected (try `refresh.py`, then re-auth). Return code 403 with Cloudflare 1010 = User-Agent header is missing or non-browser.
