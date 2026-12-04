@@ -1,9 +1,9 @@
 # Usage examples
 
 Discover available tools with `tools/list`, then select CPS or TVB for the requested
-period. The catalog covers seven CPS and six TVB tools; Global and EEA rollout sets
-have different availability. If a required tool is absent, explain that limitation.
-Do not guess another endpoint or change OAuth resource to match a data-site filter.
+period. The catalog covers seven CPS and six TVB tools; availability depends on your
+region and account permissions. If a required tool is absent, explain that limitation.
+Do not guess another endpoint or change OAuth resource to match a region filter.
 
 Use **Asia/Shanghai** business-day boundaries. `last_7d` and `last_30d` exclude today.
 For custom queries pass begin/end together, with `custom` or no periodType. Do not mix
@@ -76,13 +76,13 @@ exact batch UID filtering (up to 100 distinct); CPS does not accept keyword. To 
 country or deposited-but-not-traded cohorts, filter visible returned values client-side:
 there are no countryCode, hasDeposit or hasTrade inputs.
 
-CPS/TVB invitee-list default to 100 rows. Production permits an explicit
-`limit: "1000"`; other list tools keep a 100-row maximum. Follow `totalPage` and label
+CPS/TVB invitee-list default to 100 rows and accept up to 1000 per page
+(`limit: "1000"`); other list tools keep a 100-row maximum. Follow `totalPage` and label
 any top-N or budget-limited sample as partial.
 
-## TVB batch and data-site queries
+## TVB batch and region queries
 
-> "Show these two TVB users in the EU data site for the last 30 days."
+> "Show these two TVB users in the EU region for the last 30 days."
 
 ```json
 {
@@ -127,7 +127,7 @@ Call `affiliate_tvb_get_invitee_detail` with **only uid**. Use `wdAmt`,
 `assetRangeLower/Upper`, `firstDepositTime`, `level`/`feeTierLevel` and `channelNote`.
 Asset bounds are an interval, not an exact balance. `note` is the invitee remark;
 channelNote is the attributed channel's note. Hidden values stay unavailable. There
-is no per-invitee bonus, no period filter and no caller-selected detail data site.
+is no per-invitee bonus, no period filter and no region parameter for detail queries.
 
 ## Links and sub-affiliates
 

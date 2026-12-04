@@ -1,10 +1,11 @@
 # Tools reference
 
-Thirteen read-only tools are documented across the CPS and TVB suites. The Global
-rollout set contains seven CPS tools; the EEA set contains those seven plus six TVB tools.
-Use the connected server's `tools/list` to discover availability; registration and account
-permissions determine which tools can be called. The Global endpoint in the install guides
-does not imply that TVB is available there.
+Thirteen read-only tools are documented across the CPS and TVB suites. Availability
+depends on your region and account permissions. Use the connected server's `tools/list`
+to discover which tools are available.
+
+Example UIDs, channels, timestamps and amounts below are illustrative. Replace example
+identifiers with values from your own authorized account when making requests.
 
 Tools that accept a time window use the [`periodType` rules](period-type.md).
 
@@ -55,13 +56,13 @@ Aggregate performance for the connected affiliate over a chosen time window.
   "msg": "",
   "code": "0",
   "data": [{
-    "depAmt": "37337746.56",
-    "inviteeCnt": "1885",
-    "uTime": "1778222037000",
+    "depAmt": "50000.00",
+    "inviteeCnt": "100",
+    "uTime": "1767628800000",
     "details": [
-      {"commissionCategory": "SPOT",       "commission": "27327.74", "vol": "174375947.61", "traderCnt": "574", "firstTraderCnt": "574"},
-      {"commissionCategory": "DERIVATIVE", "commission": "497463.39", "vol": "...",         "traderCnt": "785", "firstTraderCnt": "785"},
-      {"commissionCategory": "BSC",        "commission": "4.18",      "vol": "1305.16",     "traderCnt": "2",   "firstTraderCnt": "2"}
+      {"commissionCategory": "SPOT",       "commission": "300.00", "vol": "1000000.00", "traderCnt": "40", "firstTraderCnt": "40"},
+      {"commissionCategory": "DERIVATIVE", "commission": "600.00", "vol": "2000000.00",         "traderCnt": "60", "firstTraderCnt": "60"},
+      {"commissionCategory": "BSC",        "commission": "3.00",      "vol": "10000.00",     "traderCnt": "2",   "firstTraderCnt": "2"}
     ]
   }]
 }
@@ -96,14 +97,14 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 | Param                | Type   | Required | Default | Description                                                                                  |
 | -------------------- | ------ | :------: | :-----: | -------------------------------------------------------------------------------------------- |
 | `page`               | string | No       | `"1"`   | Page number (starts at 1). Non-numeric values fall back to `"1"`.                            |
-| `limit` | string | No | `"100"` | Items per page: default `"100"`; production maximum `"1000"`. Explicit values above the configured maximum are rejected; other malformed values retain legacy normalization. |
+| `limit` | string | No | `"100"` | Items per page: default `"100"`, maximum `"1000"`. Supply a positive integer string; values above `"1000"` are rejected. |
 | `periodType`         | string | No       | `total` | Time window for stat fields                                                                   |
 | `begin`              | string | When custom | —    | Custom-range start, Unix ms                                                                   |
 | `end`                | string | When custom | —    | Custom-range end, Unix ms                                                                     |
 | `commissionCategory` | string | No       | —       | Filter by category — `SPOT` / `DERIVATIVE` / `BSC`                                            |
 | `kycStatus`          | string | No       | —       | `verified` (KYC2+) / `unverified`                                                             |
 | `subAffiliateUid`    | string | No       | —       | Filter to invitees attributed to a specific sub-affiliate UID                                |
-| `uid`                | string | No       | —       | **Exact-match** on invitee UID(s). Single UID or up to **100** comma-separated (e.g. `"835449167911924693,835449167911924700"`). Unknown UIDs are silently skipped; if none resolve you get an empty page (never the full list). Use this for UID filtering; `keyword` is unsupported and rejected. |
+| `uid`                | string | No       | —       | **Exact-match** on invitee UID(s). Single UID or up to **100** comma-separated (e.g. `"100000000000000001,100000000000000002"`). Unknown UIDs are silently skipped; if none resolve you get an empty page (never the full list). Use this for UID filtering; `keyword` is unsupported and rejected. |
 | `joinTimeBegin`      | string | Cond.    | —       | Lower bound on `joinTime` (relationship-established time), Unix ms, **inclusive**. Must be sent together with `joinTimeEnd`. Independent of the `periodType` stats window. |
 | `joinTimeEnd`        | string | Cond.    | —       | Upper bound on `joinTime`, Unix ms, **inclusive**. Must be sent together with `joinTimeBegin`.                                                                          |
 | `orderBy`            | string | No       | `cTime` | Sort field — `cTime` (join time) / `depAmt` / `vol` / `fee` / `rebate`                        |
@@ -118,20 +119,20 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 
 ```json
 {
-  "uid": "...",
-  "channelName": "CRYPTO1818",
+  "uid": "100000000000000001",
+  "channelName": "EXAMPLE_CHANNEL",
   "country": "CN",
   "kycStatus": "verified",
-  "kycTime": "1755440968000",
-  "joinTime": "1755424349000",
-  "firstTradeTime": "1755496800000",
+  "kycTime": "1767369600000",
+  "joinTime": "1767283200000",
+  "firstTradeTime": "1767542400000",
   "feeTierRank": "6",
   "rebateRate": "0.2000",
   "isCompliant": true,
-  "depAmt": "10329631.36",
-  "totalCommission": "104146.07",
-  "totalFee": "347153.57",
-  "totalVol": "1186843492.29"
+  "depAmt": "10000.00",
+  "totalCommission": "60.00",
+  "totalFee": "300.00",
+  "totalVol": "1000000.00"
 }
 ```
 
@@ -141,7 +142,7 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 > Success returns flat `data[]` and a top-level string `totalPage`. Stop when the
 > requested page reaches `totalPage`; check `code` before reading rows. There is no
 > `total` or `hasNextPage`. See [FAQ](faq.md) for pagination.
-> The limit of **100 distinct UID filters** is independent of the **1000-row production
+> The limit of **100 distinct UID filters** is independent of the **1000-row
 > page-size maximum**. All UIDs unresolved means an empty page, never an unfiltered query.
 
 ---
@@ -165,21 +166,21 @@ identity: channel name, then channel ID, then `""`; it is not necessarily the or
 
 ```json
 {
-  "affiliateCode": "CRYPTO1818",
+  "affiliateCode": "EXAMPLE_CHANNEL",
   "region": "China",
   "level": "Lv1",
   "inviteeLevel": "2",
   "inviteeRebateRate": "0.2",
-  "joinTime": "1755424349000",
-  "kycTime": "1755440968744",
-  "firstTradeTime": "1755496800000",
-  "depAmt": "10329631.35",
-  "wdAmt": "9795977.54",
-  "totalVol": "1186843492.29",
-  "totalCommission": "104146.07",
-  "accFee": "347153.56",
-  "volMonth": "37.04",
-  "volPeriod": "1234.56"
+  "joinTime": "1767283200000",
+  "kycTime": "1767369600000",
+  "firstTradeTime": "1767542400000",
+  "depAmt": "10000.00",
+  "wdAmt": "2500.00",
+  "totalVol": "1000000.00",
+  "totalCommission": "60.00",
+  "accFee": "300.00",
+  "volMonth": "25000.00",
+  "volPeriod": "10000.00"
 }
 ```
 
@@ -221,20 +222,20 @@ Your invite links with cumulative invitee count, trader count, and commission.
 
 ```json
 {
-  "channelId": "49323294",
-  "channelName": "CRYPTO1818",
-  "joinLink": "https://okx.com/join/CRYPTO1818",
+  "channelId": "10000001",
+  "channelName": "EXAMPLE_CHANNEL",
+  "joinLink": "https://okx.com/join/EXAMPLE_CHANNEL",
   "linkType": "standard",
   "linkStatus": "normal",
   "isDefault": true,
-  "cTime": "1705316204000",
+  "cTime": "1767196800000",
   "inviterCommissionRate": "0.3000",
   "coInviterCommissionRate": "0.0000",
   "inviteeDiscountRate": "0.2000",
-  "inviteeCnt": "1850",
-  "traderCnt": "830",
-  "totalCommission": "524194.29",
-  "commission24h": "173.09"
+  "inviteeCnt": "100",
+  "traderCnt": "60",
+  "totalCommission": "903.00",
+  "commission24h": "15.00"
 }
 ```
 
@@ -250,8 +251,8 @@ which channels are hot right now.
 
 **Tool name:** `okx-affiliate-sub-affiliate-list`
 
-Sub-affiliates in your MLRS (multi-level referral system) network. **Lifetime data only** —
-the new schema removed the per-period filter.
+Sub-affiliates in your MLRS (multi-level referral system) network. **Lifetime data only**;
+period parameters are not supported.
 
 ### Parameters
 
@@ -317,8 +318,8 @@ invitees. Returns a single summary object inside a one-element `data` array.
 
 > Custom windows require both bounds: span **≤90 days**, begin **within the past
 > 180 days**. There is no minimum one-day span. Other named periods cannot be combined
-> with bounds. `multiplier`, `ccy` and `uTime` are configuration/snapshot metadata, not
-> historical values scoped to the selected period.
+> with bounds. `multiplier`, `ccy` and `uTime` describe the current bonus multiplier, currency
+> and update time; they are not historical values scoped to the selected period.
 
 ### Return shape
 
@@ -338,7 +339,7 @@ invitees. Returns a single summary object inside a one-element `data` array.
     "validFirstDepositorCnt": "61",
     "multiplier": "0.5",
     "ccy": "USDC",
-    "uTime": "1784192118000"
+    "uTime": "1767974400000"
   }]
 }
 ```
@@ -359,7 +360,7 @@ invitees. Returns a single summary object inside a one-element `data` array.
 | `validFirstDepositorCnt`    | Valid first-time depositors / FTD (dedup count)                                   |
 | `multiplier`                | Affiliate's bonus multiplier as a decimal ratio (e.g. `"0.5"` = 50%)             |
 | `ccy`                       | Settlement currency. Constant `"USDC"`                                            |
-| `uTime`                     | Last **hourly** data-update timestamp, Unix ms (`""` when the table has no partition yet) |
+| `uTime`                     | Last **hourly** data-update timestamp, Unix ms (`""` when the update time is unavailable) |
 
 > All numeric values are returned as **decimal strings** — parse with `Decimal` / `BigDecimal`
 > to preserve precision.
@@ -398,9 +399,9 @@ invitees at VIP 6 or above, so the breakdown **caps at VIP 5**.
   "msg": "",
   "data": [{
     "multiplier": "0.5",
-    "tradingVolBonus": "15.5875",
+    "tradingVolBonus": "13.6275",
     "ccy": "USDC",
-    "uTime": "1784505600000",
+    "uTime": "1768060800000",
     "tiers": [
       { "level": "Regular User", "validVol": "82000", "eligibleVol": "60000", "bonusRate": "0.00035",  "tradingVolBonus": "10.5"   },
       { "level": "VIP 1",        "validVol": "21500", "eligibleVol": "20000", "bonusRate": "0.000305", "tradingVolBonus": "3.05"   },
@@ -439,8 +440,8 @@ aggregates and an `invitees` array of per-row records.
 > and its period metrics are scoped to that segment. Do **not** treat repeated UIDs as duplicates.
 
 > Row selection uses the authorized invitee scope, fee tier, UID/site filters and
-> available data for the requested window. The summary receives only affiliate, period,
-> `tradeType` and `feeTier`: **it is not narrowed by `uids`, `keyword` or `inviteeSiteDC`**.
+> available data for the requested window. The summary covers the affiliate's selected
+> period, `tradeType` and `feeTier`: **it is not narrowed by `uids`, `keyword` or `inviteeSiteDC`**.
 > Empty selected rows can coexist with a nonzero summary. Never describe the summary as
 > the selected UIDs' or selected site's total, or verify it by summing the returned rows.
 
@@ -455,11 +456,11 @@ aggregates and an `invitees` array of per-row records.
 | `tradeType`  | string          | No           | `ALL`      | Product for the volume metrics: `ALL`, `SPOT`, `DERIVATIVE`, `BSC`. Selects which amounts to read, not which invitees. |
 | `keyword` | string | No | — | One exact external UID; intersects with `uids` when both are supplied. Not a channel-name search. |
 | `uids` | string | No | — | Comma-separated positive external UIDs, at most 100 distinct. Omit for no filter; explicit empty string, spaces and empty tokens are invalid. |
-| `inviteeSiteDC` | string | No | `"0"` (EU) | Data site: omitted/`"0"`/`"2"` = EU, `"1"` = HK, `"3"` = US. `0` does not mean all sites. Independent of the MCP gateway region. |
+| `inviteeSiteDC` | string | No | `"0"` (EU) | Invitee account region: omitted/`"0"`/`"2"` = EU, `"1"` = HK, `"3"` = US. `0` does not mean all regions. This filter does not change your MCP connection. |
 | `orderBy`    | string          | No           | `joinTime` | Sort field: `joinTime`, `validDepAmt`, `validVol`.                                                      |
 | `orderDir`   | string          | No           | `desc`     | Sort order: `asc`, `desc`.                                                                              |
 | `page` | string | No | `"1"` | 1-indexed page. Explicit malformed/non-positive values and overflowing offsets are rejected. |
-| `limit` | string | No | `"100"` | Production maximum `"1000"`, controlled by server configuration. Explicit malformed/non-positive/above-maximum values are rejected, not clamped. |
+| `limit` | string | No | `"100"` | Items per page: default `"100"`, maximum `"1000"`. Supply a positive integer string; invalid or out-of-range values are rejected. |
 
 > Custom-window rules: `begin <= end`, span **≤90 days**, begin within **180 days**.
 > Sorting by a hidden volume/deposit metric can be denied; do not retry with broader
@@ -477,26 +478,26 @@ aggregates and an `invitees` array of per-row records.
       "tradingVolBonus": "18.75",
       "validVol": "60700.00",
       "eligibleVol": "47400.00",
-      "validDepAmt": "2246.56",
+      "validDepAmt": "2000.00",
       "validInviteeCnt": "3",
       "validFirstTraderCnt": "1",
       "validTraderCnt": "2",
       "eligibleTraderCnt": "1",
       "invitees": [
         {
-          "uid": "855082962927686909",
-          "joinTime": "1782129625000",
+          "uid": "100000000000000001",
+          "joinTime": "1767715200000",
           "country": "NL",
-          "kycTime": "1782129625324",
-          "affiliateCode": "54022003",
-          "firstTradeTime": "1782216025000",
+          "kycTime": "1767801600000",
+          "affiliateCode": "10000001",
+          "firstTradeTime": "1767888000000",
           "level": "Regular User",
           "validVol": "12500.00",
           "eligibleVol": "9800.00",
-          "validDepAmt": "106.56",
-          "note": "VIP client from IG",
+          "validDepAmt": "100.00",
+          "note": "Example invitee note",
           "inviteeSiteDC": "2",
-          "firstDepositTime": "1782129625000",
+          "firstDepositTime": "1767715200000",
           "wdAmt": "40.00",
           "assetRangeLower": "1000",
           "assetRangeUpper": "10000",
@@ -533,7 +534,7 @@ aggregates and an `invitees` array of per-row records.
 | `invitees[].note`                | Affiliate's private note on the invitee. `""` when none                        |
 
 | `invitees[].kycStatus` | `unknown`, `unverified`, `verified`, `video_verified`; empty when unavailable |
-| `invitees[].inviteeSiteDC` | Data site code: `"1"` HK, `"2"` EU, `"3"` US |
+| `invitees[].inviteeSiteDC` | Invitee account region: `"1"` HK, `"2"` EU, `"3"` US |
 | `invitees[].firstDepositTime` | First deposit time, Unix ms; empty when absent or hidden |
 | `invitees[].wdAmt` | Withdrawal in the requested window (USDC); empty when hidden |
 | `invitees[].assetRangeLower` / `assetRangeUpper` | Asset-range bounds, not an exact balance; empty when hidden |
@@ -567,21 +568,21 @@ one-element `data` array. There are **no time-window parameters**.
   "msg": "",
   "data": [
     {
-      "uid": "855082962927686909",
-      "inviterUid": "853364004059009741",
-      "joinTime": "1782129625000",
+      "uid": "100000000000000001",
+      "inviterUid": "100000000000000003",
+      "joinTime": "1767715200000",
       "country": "NL",
       "kycStatus": "verified",
-      "kycTime": "1782129625324",
-      "affiliateCode": "54022003",
-      "note": "VIP client from IG",
-      "firstTradeTime": "",
+      "kycTime": "1767801600000",
+      "affiliateCode": "10000001",
+      "note": "Example invitee note",
+      "firstTradeTime": "1767888000000",
       "level": "Regular User",
       "validVol": "12500.00",
       "eligibleVol": "9800.00",
-      "validDepAmt": "1420.11",
+      "validDepAmt": "1500.00",
       "inviteeSiteDC": "2",
-      "firstDepositTime": "1782129625000",
+      "firstDepositTime": "1767715200000",
       "wdAmt": "40.00",
       "assetRangeLower": "1000",
       "assetRangeUpper": "10000",
@@ -608,7 +609,7 @@ one-element `data` array. There are **no time-window parameters**.
 | `level`         | Fee-tier display name (`"Regular User"`, `"VIP 1"`–`"VIP 9"`)                        |
 | `validVol` / `eligibleVol` | Lifetime trading / eligible volume (USDC)                                 |
 | `validDepAmt`   | Lifetime deposit (USDC). `""` when masked (no deposit-view permission)               |
-| `inviteeSiteDC` | Data site code: `"1"` HK, `"2"` EU, `"3"` US; resolved by the backend after authorization |
+| `inviteeSiteDC` | Invitee account region: `"1"` HK, `"2"` EU, `"3"` US |
 | `firstDepositTime` | First deposit time, Unix ms; empty when absent or hidden |
 | `wdAmt` | Lifetime withdrawal (USDC); empty when hidden |
 | `assetRangeLower` / `assetRangeUpper` | Asset-range bounds, not an exact balance; empty when hidden |
@@ -617,7 +618,7 @@ one-element `data` array. There are **no time-window parameters**.
 
 > Only `uid` is accepted: do not send `inviteeSiteDC`, `periodType`, `begin` or `end`.
 > Missing/malformed UID can return HTTP 400; unresolved or unauthorized identities can
-> return HTTP 200 with a nonzero business code. Dependency failures are errors. Check
+> return HTTP 200 with a nonzero business code. Check
 > `code` before using `data`; no per-invitee bonus is exposed.
 
 ---
@@ -653,18 +654,18 @@ element per link.
   "msg": "",
   "totalPage": "3",
   "data": [{
-    "channelId": "245012001",
-    "channelName": "Summer Campaign",
+    "channelId": "10000002",
+    "channelName": "Example campaign",
     "linkStatus": "normal",
-    "joinLink": "https://www.okx.com/join/245012001",
-    "note": "IG bio link",
+    "joinLink": "https://www.okx.com/join/EXAMPLE_CHANNEL",
+    "note": "Example link note",
     "validInviteeCnt": "58",
     "validTraderCnt": "24",
     "eligibleTraderCnt": "21",
     "validVol": "96500.00",
     "eligibleVol": "84200.00",
     "tradingVolBonus": "12.63",
-    "cTime": "1782129625000"
+    "cTime": "1767715200000"
   }]
 }
 ```
@@ -698,7 +699,7 @@ metric availability. It does not check all descendants in an MLRS network.
 
 | Param | Type | Required | Description |
 | --- | --- | --- | --- |
-| `uid` | string | Yes | One external public UID; never an internal userId |
+| `uid` | string | Yes | One public OKX UID |
 
 ```json
 {
@@ -709,9 +710,9 @@ metric availability. It does not check all descendants in an MLRS network.
 ```
 
 `isInvitedByMe` is a **boolean**, not a string. Malformed/unresolvable UID or no direct
-relationship returns false. Feature-gate denial and lookup failures return errors;
+relationship returns false. Access restrictions and query failures return errors;
 do not turn those errors into false. A true relationship does not guarantee a trading
-list row, warehouse freshness or permission to view the user's metrics.
+list row, up-to-date metrics or permission to view the user's metrics.
 
 ---
 
@@ -720,23 +721,23 @@ list row, warehouse freshness or permission to view the user's metrics.
 **Tool name:** `affiliate_tvb_get_invitee_relation`
 
 The TVB workflow's current direct-relationship check. It has the same `uid` input and
-boolean `data[0].isInvitedByMe` output as the CPS relation tool, with a separate TVB
-feature gate. It does not accept a period or data-site selector, and does not apply
-historical CPS/TVB mode validation. Discover availability through `tools/list`.
+boolean `data[0].isInvitedByMe` output as the CPS relation tool. It checks the current
+relationship independently of historical CPS/TVB mode and accepts only `uid`.
+Discover availability through `tools/list`; account permissions apply.
 
 ---
 
 ## Notes shared across all tools
 
-- **Authentication supplies the caller.** Never send `userId` as a tool argument.
-  Use the external public UID for invitee filters and relation/detail lookups.
+- **Authentication identifies your account.** Use public OKX UIDs for invitee filters
+  and relation/detail lookups. Supply only the parameters documented for each tool.
 - **Input allowlists and mode validation:** CPS summary, invitee list/detail and link
   list, plus TVB summary, tier breakdown, invitee list/detail and link list, reject
   unknown parameters. These nine endpoints check rebate mode at the requested window's
   end; a mismatch or indeterminate mode returns `50012`. Without a window they use the
   current endpoint context. Do not apply this rule to the relation, co-inviter or
   sub-affiliate tools, or automatically switch suites on every error.
-- **Check business `code` even on HTTP 200.** Permission, parameter and dependency errors
+- **Check business `code` even on HTTP 200.** Permission, parameter and query errors
   are not successful empty data. Error envelopes may omit pagination metadata.
 - **Amounts and counts are strings.** Use `Decimal` / `BigDecimal`, keeping `""` as
   unavailable/hidden, never zero. Response booleans remain booleans. TVB amounts use USDC;
@@ -747,16 +748,14 @@ historical CPS/TVB mode validation. Discover availability through `tools/list`.
 - **Pagination:** CPS invitee/link/co-inviter and TVB link return flat `data[]` plus
   top-level `totalPage`. TVB invitee-list has `data[0].invitees[]` plus top-level
   `totalPage`. CPS sub-affiliate-list has no `totalPage`.
-- **Page size:** CPS/TVB invitee-list default to **100**, with a **production configured
-  maximum of 1000** (confirmed 2026-12-04). An omitted limit still means 100. Other
-  environments may configure a different maximum; invalid/missing maximum configuration
-  falls back to 100. Other listed tools retain their 100-row clamp. A 1000-row page does
-  not raise the 100-distinct-UID filter limit.
+- **Page size:** CPS/TVB invitee-list default to **100** rows and accept up to **1000**
+  per page. Other listed tools accept up to 100 rows per page. The UID filter accepts
+  at most **100 distinct UIDs**, independently of page size.
 - **Time:** timestamps use Unix epoch milliseconds; business windows use Asia/Shanghai.
   See [period rules](period-type.md), including the detail-tool exceptions.
 - **Freshness:** inspect `uTime` where provided; it can be empty and is not on every
   response. Do not promise a fixed maximum lag or interpret a missing timestamp as now.
 - **Rate limits:** pace requests and back off on HTTP 429 / `50011`; respect any retry
-  guidance. Limits vary by endpoint and environment; concurrency is not requests/second.
+  guidance. Limits may vary by tool; concurrency is not requests/second.
 - **Auth:** token refresh/reconnect belongs to the client. Keep the OAuth `live:read`
   scope; business parameter or mode errors are not a reason to reauthorize.

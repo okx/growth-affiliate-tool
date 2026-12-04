@@ -166,7 +166,7 @@ After the briefing, offer one of:
   end at the next midnight minus one millisecond. Do not add periodType=total to bounds.
 - **Data can arrive late.** Report uTime where supplied; it is not on every response
   and does not imply a guaranteed refresh delay.
-- **Use totalPage** for invitee-list. Default page size is 100; production permits
-  an explicit limit up to 1000. Top-N lists are samples, not cohort totals.
+- **Use totalPage** for invitee-list. Default page size is 100; use
+  an explicit limit to request up to 1000 rows per page. Top-N lists are samples, not cohort totals.
 - **Counts across product categories may overlap.** Do not sum traderCnt or
   firstTraderCnt into a distinct-user count.

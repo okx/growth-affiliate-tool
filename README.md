@@ -86,10 +86,9 @@ You can always re-run `/mcp` (or your agent's equivalent) to widen scopes later.
 
 ## Tools at a glance
 
-The rollout sets are **7 CPS tools for Global** and **7 CPS + 6 TVB tools for EEA**.
-The table is the complete capability catalog; discover availability through the connected
-server's `tools/list` and account permissions. The Global endpoint above does not imply
-that all TVB tools are available there. Do not change OAuth resource based on invitee data site.
+The catalog covers **7 CPS and 6 TVB tools**. Availability depends on your region and
+account permissions; use the connected server's `tools/list` to see available tools.
+Use the endpoint and OAuth resource from your installation guide.
 
 | #  | Tool                                  | Purpose                                              |
 | -- | ------------------------------------- | ---------------------------------------------------- |
@@ -108,7 +107,7 @@ that all TVB tools are available there. Do not change OAuth resource based on in
 | 13 | `affiliate_tvb_get_invitee_relation` | Check the current direct invitation relationship (TVB workflow) |
 
 > **Calling rules:** business windows use Asia/Shanghai. CPS/TVB invitee-list default
-> to **100** rows; the production maximum is **1000**, requested explicitly with
+> to **100** rows, with a maximum of **1000** per page. Request that size with
 > `limit: "1000"`. UID filters still cap at 100 distinct UIDs. TVB supports `uids` and
 > `inviteeSiteDC`, but those filters do not narrow the affiliate summary. Hidden `""`
 > values are not zero; mode mismatches can return `50012`.

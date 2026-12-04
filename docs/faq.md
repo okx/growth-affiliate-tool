@@ -7,7 +7,7 @@ Common errors and questions, with the actual fix.
 ### Q: I authenticated but every tool call returns empty data.
 
 Check the business `code` first. An error is not an empty successful result. On success,
-empty data can reflect filters, data-site selection or data availability. Also confirm
+empty data can reflect filters, region selection or data availability. Also confirm
 that the OAuth account is the affiliate you intended to connect.
 
 **If you connected the wrong account:**
@@ -45,23 +45,20 @@ OKX → *Settings → Connected apps* → find your MCP server entry → *Revoke
 
 ### Q: What page size can I use?
 
-CPS and TVB **invitee-list** default to **100** when limit is omitted. Their production
-maximum is configured to **1000** (confirmed 2026-12-04); use `"limit": "1000"` to request
-that size explicitly. The maximum is configurable per environment, with a fallback of
-100. Other list tools keep their `[1,100]` clamp. The UID batch filter still accepts at
-most **100 distinct UIDs**, independently of page size.
+CPS and TVB **invitee-list** default to **100** rows when `limit` is omitted and accept
+up to **1000** rows per page. Use `"limit": "1000"` to request that size. Other list tools
+accept up to **100** rows per page. The UID batch filter accepts at most **100 distinct
+UIDs**, independently of page size.
 
-TVB invitee-list rejects explicit malformed/non-positive/above-maximum page-size values
-and invalid pages. CPS invitee-list rejects limits above its configured maximum while
-retaining legacy normalization for other invalid inputs.
+Send `page` and `limit` as positive integer strings within the documented range. Check
+the returned code and message for parameter errors before using the response data.
 
 ### Q: I get a 500 `system error` from `okx-affiliate-invitee-list`.
 
-Earlier documentation recorded a `limit >= 99` failure and suggested 95 as a workaround.
-That is a historical issue, **not the current page-size contract**. If a large page fails,
-reduce the page size temporarily, retry with backoff and report the tool, page size and
-error without tokens or user payloads. Do not conclude that every 500 is caused by limit,
-or that the historical failure is fixed solely because the maximum is configured to 1000.
+Retry with backoff. If a large page repeatedly fails, try a smaller page temporarily.
+A `500` error does not by itself identify page size as the cause or change the documented
+limits. If the issue persists, report the tool name, page size and error code without
+including tokens, authorization URLs or account data.
 
 ### Q: The response doesn't have a `total` count. How do I paginate?
 
@@ -116,7 +113,7 @@ parameters may produce different business codes; read the returned code and mess
 
 ### Q: I passed an invalid link filter and got all results.
 
-Legacy CPS link/co-inviter value handling may ignore invalid enum values. Use exact
+CPS link/co-inviter queries may ignore invalid enum values. Use exact
 lowercase `standard` / `co_inviter` and `normal` / `abnormal` where supported. Parameter
 **name** validation and enum **value** validation are different; do not rely on fallback
 behavior or assume TVB has the same normalization.
@@ -124,7 +121,7 @@ behavior or assume TVB has the same normalization.
 ### Q: 429 Too Many Requests.
 
 Pace requests and retry with exponential backoff, respecting retry guidance when present.
-Limits vary by endpoint/environment; five concurrent requests is not the same as five
+Limits may vary by tool; five concurrent requests is not the same as five
 requests per second. Prefer monthly aggregates over hundreds of daily calls when that
 answers the question. Do not promise a universal 5-RPS allowance.
 
@@ -175,8 +172,8 @@ It depends on the tool:
   `periodType` parameter that adds one period-scoped field, `volPeriod` (volume in the chosen
   window); `volPeriod` is returned only when `periodType` is supplied. `custom` is not
   supported on this tool.
-- `okx-affiliate-sub-affiliate-list` — **lifetime only** (new schema removed the period
-  filter for sub-affiliates).
+- `okx-affiliate-sub-affiliate-list` — **lifetime only**; period parameters are
+  not supported.
 
 ### Q: Why are some fields decimal strings, not numbers?
 
@@ -206,15 +203,15 @@ Sorting by an invisible deposit/volume metric may also be denied.
 
 ### Q: My TVB UID/site filter changes the rows but not the summary. Is that a bug?
 
-The summary receives affiliate, period, tradeType and feeTier, but not uids, keyword or
-inviteeSiteDC. It is not the selected users' or selected site's total. Even an empty
+The summary covers the affiliate's selected period, tradeType and feeTier. The uids,
+keyword and inviteeSiteDC filters affect only the invitee rows. It is not the selected users' or selected site's total. Even an empty
 invitees array can accompany a nonzero summary. `totalPage` counts the filtered rows.
 
 ### Q: Does inviteeSiteDC = 0 query every site?
 
 No. Omitted, `"0"` and `"2"` select EU; `"1"` selects HK; `"3"` selects US. This is a
 TVB list data filter, not an instruction to change the MCP URL or OAuth resource. TVB
-detail accepts only uid and resolves its data site after authorization.
+detail accepts only uid; no region parameter is needed.
 
 ### Q: Can I calculate a user's exact current assets or TVB bonus?
 

@@ -66,7 +66,7 @@ After registering the MCP via the client-specific command/file:
 | ------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- |
 | `401 Unauthorized` after install                        | OAuth not yet completed                     | Run the client's MCP auth command           |
 | `401` after working previously                          | Access token expired (lifetime ≈ 1 h)        | Most clients refresh automatically — re-run the request, or trigger MCP reconnect |
-| `500 system error` from invitee-list | Backend/query failure; inspect code and message | Retry with backoff or a smaller page; see FAQ. Default 100, production max 1000; 95 is not a contract limit |
+| `500 system error` from invitee-list | Query failed; inspect code and message | Retry with backoff or a smaller page; see FAQ. Default 100, maximum 1000 rows per page |
 | `50012` / Wrong endpoint | CPS/TVB mode does not match the requested period | Select the correct suite for that period; do not reauthorize |
 | `okx-affiliate-link-list` filter ignored               | Invalid enum (typo, wrong case)             | Use lowercase exact values: `standard`/`co_inviter`, `normal`/`abnormal` |
 | `invalid_grant: resource does not match`               | Custom OAuth client missing `resource` param | Use a supported client (see Q1) — Hermes and OpenClaw both need the bundled skill workaround |

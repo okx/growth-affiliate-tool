@@ -1,7 +1,7 @@
 # OKX Affiliate MCP tools — quick reference
 
-The full catalog has 7 CPS and 6 TVB tools. Global's rollout set contains the CPS
-suite; EEA's includes both. Discover actual availability through `tools/list`.
+The full catalog has 7 CPS and 6 TVB tools. Availability depends on your region and
+account permissions; discover available tools through `tools/list`.
 CPS tools share the `okx-affiliate-` prefix (omitted below; Hermes names are
 `mcp_okx_affiliate_okx_affiliate_<tool>`); TVB tools use the names in the footnote:
 
@@ -38,7 +38,7 @@ Full parameter and field reference: see the upstream docs at
   mode-validated endpoints.
 - CPS invitee-list uses `uid`, not keyword. TVB uses `uids`, plus an optional exact-UID
   keyword and inviteeSiteDC (omitted/0/2=EU, 1=HK, 3=US).
-- CPS/TVB invitee-list default to 100 rows; production maximum is 1000. UID batch
+- CPS/TVB invitee-list default to 100 rows; maximum page size is 1000. UID batch
   filters remain limited to 100 distinct UIDs.
 - Use totalPage where provided; TVB rows are in data[0].invitees. TVB summary does
   not narrow with UID/site filters. Hidden empty strings are not zero.
@@ -54,4 +54,4 @@ Full parameter and field reference: see the upstream docs at
 Hermes will route these to the right tool automatically.
 
 - "Is this UID currently my direct invitee?"
-- "Show these TVB UIDs in the EU data site for the last 30 days."
+- "Show these TVB UIDs in the EU region for the last 30 days."

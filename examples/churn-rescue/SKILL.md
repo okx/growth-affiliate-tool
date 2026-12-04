@@ -179,5 +179,5 @@ P2: <UIDs> — Type A users, send exit survey to learn why they left
   not equal churn. Require ≥ 2 quiet months in a row, or a clear withdrawal pattern.
 - **Sub-affiliate cohorts:** use supported subAffiliateUid on CPS invitee-list, with
   the same window on both comparisons. Check errors instead of assuming a historical
-  filter failure. Default limit is 100; production maximum is 1000, while uid batches
+  filter failure. Default limit is 100; maximum page size is 1000, while uid batches
   remain limited to 100 distinct UIDs.

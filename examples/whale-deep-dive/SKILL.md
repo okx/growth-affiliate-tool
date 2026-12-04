@@ -6,7 +6,7 @@ description: |
 
 # Whale deep dive — single user history & state
 
-> "Pull everything on UID 743072917935893796" / "prep me to DM this user"
+> "Pull everything on UID 100000000000000001" / "prep me to DM this user"
 
 A focused, conversational rundown of one invitee with enough context for the user to send
 a credible outreach message.
@@ -47,7 +47,7 @@ Returns:
 
 If the call returns `51621`, stop reading its data and use the available CPS relation
 tool to check current direct ownership. False does not distinguish invalid UID from
-no direct relation. True does not guarantee metric visibility or warehouse readiness;
+no direct relation. True does not guarantee metric visibility or data availability;
 report any remaining detail-access failure without inventing lifetime values.
 
 ### Step 2 — Period slices

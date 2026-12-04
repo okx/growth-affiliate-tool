@@ -15,9 +15,9 @@ metadata:
 Install, authorize, and keep alive the OKX Growth Affiliate MCP
 (`https://www.okx.com/api/v1/mcp/growth-affiliate-mcp`) on Hermes Agent.
 
-Discover the connected server's tools after install. The rollout sets are 7 CPS tools
-for Global and 7 CPS + 6 TVB tools for EEA; account permissions still apply. Hermes adds
-a client prefix (`mcp_okx_affiliate_*`). The full canonical catalog is:
+Discover the connected server's tools after install. Availability depends on your region
+and account permissions. Hermes adds a client prefix (`mcp_okx_affiliate_*`).
+The full canonical catalog covers 7 CPS and 6 TVB tools:
 
 - `okx-affiliate-performance-summary`
 - `okx-affiliate-invitee-list`

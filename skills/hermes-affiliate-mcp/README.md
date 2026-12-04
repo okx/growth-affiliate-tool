@@ -5,10 +5,10 @@ A drop-in [Hermes Agent](https://hermes-agent.nousresearch.com) skill that insta
 the OAuth 2.0 flow that Hermes' built-in MCP client cannot run on its own — and keeps
 the bearer token fresh automatically.
 
-After install, discover available tools through `tools/list`. The rollout sets are seven
-CPS tools for Global and those seven plus six TVB tools for EEA, including current direct
-invitee relationship checks. Hermes exposes them with a client prefix (`mcp_okx_affiliate_*`);
-registration and account permissions determine availability.
+After install, discover available tools through `tools/list`. The catalog covers seven
+CPS and six TVB tools, including current direct invitee relationship checks. Availability
+depends on your region and account permissions. Hermes exposes tools with a client
+prefix (`mcp_okx_affiliate_*`).
 
 ## Install
 

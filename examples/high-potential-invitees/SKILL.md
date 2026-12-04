@@ -165,7 +165,7 @@ Action: drip campaign with first-deposit bonus.
 - **Star activator window**: use 7 days, not 24 hours — same-day volume on a fresh account
   is too small to rank meaningfully.
 - **Page through totalPage when complete coverage is needed.** Default size is 100;
-  production allows an explicit limit up to 1000. Label top-N/budget-limited results
+  use an explicit limit to request up to 1000 rows per page. Label top-N/budget-limited results
   as partial; a cohort percentage needs a complete, comparable denominator.
 - **No lastTradeTime is exposed.** Report "no observed trading in the selected window"
   instead of inventing an exact number of idle days.
