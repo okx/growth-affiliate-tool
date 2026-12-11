@@ -5,7 +5,10 @@ period. The catalog covers seven CPS and six TVB tools; availability depends on 
 region and account permissions. If a required tool is absent, explain that limitation.
 Do not guess another endpoint or change OAuth resource to match a region filter.
 
-Use **Asia/Shanghai** business-day boundaries. `last_7d` and `last_30d` exclude today.
+Preset business windows use **Asia/Shanghai**; `last_7d` and `last_30d` exclude today.
+CPS summary/list custom statistics extract **UTC dates**, whereas TVB custom dates use
+Asia/Shanghai. Neither is an arbitrary intraday statistics query. CPS join-time filters
+retain actual timestamp boundaries and must be constructed separately from CPS statistics.
 For custom queries pass begin/end together, with `custom` or no periodType. Do not mix
 bounds with another named period. See [period rules](period-type.md).
 
@@ -53,15 +56,18 @@ is not a false relationship; a false result does not reveal whether the UID exis
 
 > "Show invitees who joined yesterday, and their trading yesterday."
 
+Let `D` be yesterday's calendar date in Asia/Shanghai. Encode `D` in UTC for CPS
+statistics, but use actual Asia/Shanghai day boundaries for the join-time filter:
+
 ```json
 {
   "name": "okx-affiliate-invitee-list",
   "arguments": {
     "periodType": "custom",
-    "begin": "<yesterday business-day start in Unix ms>",
-    "end": "<today business-day start minus 1 ms>",
-    "joinTimeBegin": "<same begin>",
-    "joinTimeEnd": "<same end>",
+    "begin": "<D at 00:00 UTC in Unix ms>",
+    "end": "<D+1 at 00:00 UTC in Unix ms minus 1>",
+    "joinTimeBegin": "<D at 00:00 Asia/Shanghai in Unix ms>",
+    "joinTimeEnd": "<D+1 at 00:00 Asia/Shanghai in Unix ms minus 1>",
     "page": "1",
     "limit": "100",
     "orderBy": "cTime",
@@ -70,7 +76,9 @@ is not a false relationship; a false result does not reveal whether the UID exis
 }
 ```
 
-The join-time filter selects the cohort; begin/end select the metric window. Join-time
+The join-time filter selects the cohort; begin/end select the metric dates. These are
+different timestamp values, not interchangeable bounds. See the executable examples in
+[period rules](period-type.md#construct-yesterdays-range). Join-time
 bounds must be paired, span at most 90 days and begin within 180 days. Use `uid` for
 exact batch UID filtering (up to 100 distinct); CPS does not accept keyword. To find
 country or deposited-but-not-traded cohorts, filter visible returned values client-side:

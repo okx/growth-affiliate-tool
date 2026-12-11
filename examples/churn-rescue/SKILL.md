@@ -25,7 +25,10 @@ only for a CPS-compatible period; `50012` is a mode/period error, not zero perfo
 For a TVB request, use its available volume/bonus tools and do not apply CPS commission
 formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
 `""` values unavailable and guard zero denominators. Do not classify missing rows as
-inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+inactivity. Preset windows and business-day aggregation use Asia/Shanghai;
+last_7d/last_30d exclude today. CPS summary/list custom bounds extract **UTC dates**,
+inclusive of both dates, not intraday intervals. Encode requested date labels in UTC;
+this does not change the underlying business-day aggregation.
 
 There is no `lastTradeTime` field exposed by the MCP, so the agent has to infer "last
 active" by comparing lifetime totals to recent-window activity.
@@ -111,14 +114,16 @@ The new MCP does not expose `lastTradeTime`. To approximate, run `invitee-list` 
   "arguments": {
     "uid": "<candidate UID>",
     "page": "1", "limit": "100",
-    "begin": "<older business-window start in ms>",
-    "end": "<newer business-window end in ms>"
+    "begin": "<first requested date at 00:00 UTC in Unix ms>",
+    "end": "<day after the last requested date at 00:00 UTC in Unix ms minus 1>"
   }
 }
 ```
 
-Require begin <= end and build both bounds in Asia/Shanghai. Look for visible nonzero
-totalVol; missing rows do not establish a quiet month. Probe only a bounded number of
+Require begin <= end. Choose the requested business-date labels using Asia/Shanghai,
+then encode those labels in UTC as above. Do not reuse Asia/Shanghai midnight timestamps:
+the server would extract the previous UTC date. Look for visible nonzero totalVol;
+missing rows do not establish a quiet month. Probe only a bounded number of
 windows for the top 5 candidates, and report the last observed active window, not an
 exact lastTradeTime. Mode-incompatible or unavailable windows remain unknown.
 

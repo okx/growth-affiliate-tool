@@ -25,19 +25,25 @@ only for a CPS-compatible period; `50012` is a mode/period error, not zero perfo
 For a TVB request, use its available volume/bonus tools and do not apply CPS commission
 formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
 `""` values unavailable and guard zero denominators. Do not classify missing rows as
-inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+inactivity. Preset windows and business-day aggregation use Asia/Shanghai;
+last_7d/last_30d exclude today. CPS summary/list custom bounds select **UTC dates**,
+inclusive of both dates, not intraday intervals. UTC date extraction does not change
+the underlying business-day aggregation. Join-time filters retain actual timestamps.
 
 Pace these reads according to the endpoint limits and back off on 429/50011.
 Concurrency is not a requests-per-second limit.
 
 ### 1. Yesterday's headline numbers
 
+Let `D` be yesterday's date in Asia/Shanghai. Encode that date label in UTC for CPS
+statistics; do not convert Asia/Shanghai midnight directly to the statistics bounds:
+
 ```json
 {
   "name": "okx-affiliate-performance-summary",
   "arguments": {
-    "begin": "<yesterday 00:00:00 Asia/Shanghai in Unix ms>",
-    "end":   "<today 00:00:00 Asia/Shanghai in Unix ms minus 1>"
+    "begin": "<D at 00:00 UTC in Unix ms>",
+    "end":   "<D+1 at 00:00 UTC in Unix ms minus 1>"
   }
 }
 ```
@@ -62,7 +68,7 @@ Concurrency is not a requests-per-second limit.
   "arguments": {
     "page": "1", "limit": "10",
     "orderBy": "rebate", "orderDir": "desc",
-    "begin": "<yesterday begin ms>", "end": "<yesterday end ms>"
+    "begin": "<same CPS begin as Step 1>", "end": "<same CPS end as Step 1>"
   }
 }
 ```
@@ -75,7 +81,7 @@ Concurrency is not a requests-per-second limit.
   "arguments": {
     "page": "1", "limit": "10",
     "orderBy": "depAmt", "orderDir": "desc",
-    "begin": "<yesterday begin ms>", "end": "<yesterday end ms>"
+    "begin": "<same CPS begin as Step 1>", "end": "<same CPS end as Step 1>"
   }
 }
 ```
@@ -88,15 +94,16 @@ Concurrency is not a requests-per-second limit.
   "arguments": {
     "page": "1", "limit": "100",
     "orderBy": "cTime", "orderDir": "desc",
-    "begin": "<yesterday begin ms>", "end": "<yesterday end ms>",
-    "joinTimeBegin": "<yesterday begin ms>",
-    "joinTimeEnd": "<yesterday end ms>"
+    "begin": "<same CPS begin as Step 1>", "end": "<same CPS end as Step 1>",
+    "joinTimeBegin": "<D at 00:00 Asia/Shanghai in Unix ms>",
+    "joinTimeEnd": "<D+1 at 00:00 Asia/Shanghai in Unix ms minus 1>"
   }
 }
 ```
 
-The join-time bounds select yesterday's new invitees; begin/end restrict their metrics
-to the same business day. Follow totalPage to cover the cohort before reporting a
+The join-time bounds select yesterday's new invitees by actual business-day timestamps;
+begin/end select the same date label for daily statistics. These pairs differ by eight
+hours and must not be copied from one another. Follow totalPage before reporting a
 cohort-wide count or conversion rate. Label partial scans explicitly.
 
 ## Insights to extract
@@ -162,8 +169,11 @@ After the briefing, offer one of:
 
 - **Custom-range timestamps are Unix milliseconds**, not `YYYY-MM-DD`. Year matters —
   `1743465600000` is **2025-04-01**, not 2026.
-- **Build inclusive business-day bounds** using Asia/Shanghai: begin at midnight,
-  end at the next midnight minus one millisecond. Do not add periodType=total to bounds.
+- **Build CPS statistics bounds from date labels in UTC**: first choose yesterday's
+  date in Asia/Shanghai, then encode it at UTC midnight through the next UTC midnight
+  minus one millisecond. An end at the next UTC midnight includes the next date.
+  Keep actual Asia/Shanghai boundaries only for join-time filters. Do not add
+  periodType=total to custom bounds.
 - **Data can arrive late.** Report uTime where supplied; it is not on every response
   and does not imply a guaranteed refresh delay.
 - **Use totalPage** for invitee-list. Default page size is 100; use

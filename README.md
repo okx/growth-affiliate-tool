@@ -106,7 +106,10 @@ Use the endpoint and OAuth resource from your installation guide.
 | 12 | `okx-affiliate-invitee-relation` | Check the current direct invitation relationship (CPS workflow) |
 | 13 | `affiliate_tvb_get_invitee_relation` | Check the current direct invitation relationship (TVB workflow) |
 
-> **Calling rules:** business windows use Asia/Shanghai. CPS/TVB invitee-list default
+> **Calling rules:** preset windows and business-day aggregation use Asia/Shanghai.
+> CPS summary/list custom bounds extract **UTC dates** (daily statistics, inclusive dates);
+> TVB custom dates remain Asia/Shanghai. CPS join-time filters retain timestamp boundaries.
+> See the [suite-specific date examples](docs/period-type.md). CPS/TVB invitee-list default
 > to **100** rows, with a maximum of **1000** per page. Request that size with
 > `limit: "1000"`. UID filters still cap at 100 distinct UIDs. TVB supports `uids` and
 > `inviteeSiteDC`, but those filters do not narrow the affiliate summary. Hidden `""`

@@ -33,8 +33,14 @@ Full parameter and field reference: see the upstream docs at
 - Choose CPS or TVB for the requested period. `50012` indicates a mode mismatch or
   indeterminate mode; it is not an OAuth failure. Relation checks are current and
   independent of historical mode.
-- Use Asia/Shanghai business windows. Custom requires both begin/end; do not combine
-  them with another named period. Unknown parameters are rejected on the nine
+- Preset windows and business-day aggregation use Asia/Shanghai. CPS summary/list custom
+  bounds extract **UTC calendar dates**, inclusive of both dates, not intraday intervals.
+  Encode requested date labels at UTC midnight through the day after the last date at
+  UTC midnight minus one millisecond. TVB custom dates still use Asia/Shanghai.
+  CPS join-time filters retain actual timestamp boundaries; do not reuse statistics bounds.
+  Custom requires both begin/end; do not combine them with another named period.
+  Omitted periodType with both bounds selects custom; omit all window arguments for total.
+  Unknown parameters are rejected on the nine
   mode-validated endpoints.
 - CPS invitee-list uses `uid`, not keyword. TVB uses `uids`, plus an optional exact-UID
   keyword and inviteeSiteDC (omitted/0/2=EU, 1=HK, 3=US).

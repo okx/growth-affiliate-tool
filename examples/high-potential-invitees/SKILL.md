@@ -25,7 +25,12 @@ only for a CPS-compatible period; `50012` is a mode/period error, not zero perfo
 For a TVB request, use its available volume/bonus tools and do not apply CPS commission
 formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
 `""` values unavailable and guard zero denominators. Do not classify missing rows as
-inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+inactivity. Preset windows and business-day aggregation use Asia/Shanghai;
+last_7d/last_30d exclude today. For CPS summary/list custom statistics, encode requested
+date labels from UTC midnight through the day after the last date at UTC midnight
+minus one millisecond. Both UTC dates are included; intraday statistics are unsupported.
+Join-time filters instead retain actual timestamps, so keep their Asia/Shanghai
+business-day boundaries separate from the custom statistics bounds.
 
 The MCP has no built-in "high potential" filter, so the agent pulls several lenses and
 intersects them client-side.
@@ -82,7 +87,9 @@ their performance in that same window:
 ```
 
 The top 3–5 with visible, nonzero first-week volume are candidate "star activators".
-The join-time bounds select users independently of the period metrics.
+The join-time bounds select users independently of the period metrics and retain time
+of day. Do not change these Asia/Shanghai bounds to UTC date-label bounds when switching
+the statistics window from a preset to custom.
 
 ### Lens D — KYC-verified, never deposited (P3 soft-conversion)
 

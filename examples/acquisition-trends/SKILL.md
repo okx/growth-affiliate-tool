@@ -26,7 +26,10 @@ only for a CPS-compatible period; `50012` is a mode/period error, not zero perfo
 For a TVB request, use its available volume/bonus tools and do not apply CPS commission
 formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
 `""` values unavailable and guard zero denominators. Do not classify missing rows as
-inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+inactivity. Preset windows and business-day aggregation use Asia/Shanghai;
+last_7d/last_30d exclude today. CPS summary/list custom bounds extract **UTC dates**,
+inclusive of both dates, not intraday intervals. This does not change business-day
+aggregation; encode requested date labels in UTC rather than converting local midnight.
 
 ### Step 1 — Choose the window
 
@@ -41,8 +44,8 @@ Loop over each month in the window:
 {
   "name": "okx-affiliate-performance-summary",
   "arguments": {
-    "begin": "<month start Asia/Shanghai in Unix ms>",
-    "end":   "<next month start Asia/Shanghai in Unix ms minus 1>"
+    "begin": "<requested month's first date at 00:00 UTC in Unix ms>",
+    "end":   "<next month's first date at 00:00 UTC in Unix ms minus 1>"
   }
 }
 ```
@@ -60,8 +63,8 @@ day-by-day over the window:
 {
   "name": "okx-affiliate-performance-summary",
   "arguments": {
-    "begin": "<day 00:00:00 Asia/Shanghai in Unix ms>",
-    "end":   "<next day 00:00:00 Asia/Shanghai in Unix ms minus 1>"
+    "begin": "<requested date at 00:00 UTC in Unix ms>",
+    "end":   "<following date at 00:00 UTC in Unix ms minus 1>"
   }
 }
 ```
@@ -142,8 +145,13 @@ campaign timestamps, etc.
 
 ## Gotchas
 
-- **Custom bounds use Asia/Shanghai dates**, then epoch milliseconds. In Python attach
-  `ZoneInfo("Asia/Shanghai")` explicitly; never rely on the machine's local timezone.
+- **CPS custom bounds encode requested date labels in UTC**. Choose business dates
+  using Asia/Shanghai, then construct each bound with `timezone.utc` before converting
+  to epoch milliseconds. Do not convert Asia/Shanghai midnight into CPS statistics
+  bounds: it falls on the previous UTC date. End at one millisecond before the UTC
+  midnight after the last requested date; midnight itself includes that following date.
+- **Daily is the finest statistics granularity.** Do not split a day into hourly calls
+  and add the results: each same-UTC-date interval selects that date's daily statistics.
 - **Months have different lengths** — when comparing MoM, normalize daily averages or be
   explicit about absolute vs. per-day numbers.
 - **Respect the endpoint's rate limit.** Retry 429/50011 with exponential backoff;

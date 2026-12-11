@@ -38,13 +38,16 @@ Aggregate performance for the connected affiliate over a chosen time window.
 
 | Param        | Type   | Required | Default  | Description                                                                       |
 | ------------ | ------ | :------: | :------: | --------------------------------------------------------------------------------- |
-| `periodType` | string | No       | `total`  | Time window — see [`period-type.md`](period-type.md). For custom, use `custom` or omit with both bounds.       |
-| `begin`      | string | When custom | —      | Custom-range start, **Unix milliseconds**, inclusive. Required with `end`.         |
-| `end`        | string | When custom | —      | Custom-range end, **Unix milliseconds**, inclusive. Required with `begin`.         |
+| `periodType` | string | No       | Conditional | Time window — see [`period-type.md`](period-type.md). When omitted: `custom` with both bounds, `total` with neither. |
+| `begin`      | string | When custom | —      | Start date supplied as a Unix-ms string. The server extracts its **UTC calendar date**; time of day is discarded for statistics. Includes the extracted date. Required with `end`. |
+| `end`        | string | When custom | —      | End date supplied as a Unix-ms string. The server extracts its **UTC calendar date** and includes it, even when the timestamp is midnight. Required with `begin`. |
 
 > Pass both `begin` and `end` with `periodType: "custom"`, or omit `periodType`.
 > Unknown periods and other named periods combined with bounds return parameter errors.
-> Business dates use **Asia/Shanghai**; the requested window's end determines the CPS mode check.
+> Custom statistics use **UTC date extraction**, not intraday timestamp filtering.
+> Business-day aggregation and preset windows remain **Asia/Shanghai**.
+> The requested window's end determines the CPS mode check; date extraction describes
+> the statistics query, not a change to that separate eligibility check.
 
 ### Return shape
 
@@ -95,9 +98,9 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 | -------------------- | ------ | :------: | :-----: | -------------------------------------------------------------------------------------------- |
 | `page`               | string | No       | `"1"`   | Page number (starts at 1). Non-numeric values fall back to `"1"`.                            |
 | `limit` | string | No | `"100"` | Items per page: default `"100"`, maximum `"1000"`. Supply a positive integer string; values above `"1000"` are rejected. |
-| `periodType`         | string | No       | `total` | Time window for stat fields                                                                   |
-| `begin`              | string | When custom | —    | Custom-range start, Unix ms                                                                   |
-| `end`                | string | When custom | —    | Custom-range end, Unix ms                                                                     |
+| `periodType`         | string | No       | Conditional | Statistics window. When omitted: `custom` with both bounds, `total` with neither. |
+| `begin`              | string | When custom | —    | Start date as a Unix-ms string; the **UTC calendar date** is extracted and included. Time of day is discarded for statistics. Required with `end`. |
+| `end`                | string | When custom | —    | End date as a Unix-ms string; the **UTC calendar date** is extracted and included, even at midnight. Required with `begin`. |
 | `commissionCategory` | string | No       | —       | Filter by category — `SPOT` / `DERIVATIVE` / `BSC`                                            |
 | `kycStatus`          | string | No       | —       | `verified` (KYC2+) / `unverified`                                                             |
 | `subAffiliateUid`    | string | No       | —       | Filter to invitees attributed to a specific sub-affiliate UID                                |
@@ -107,10 +110,17 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 | `orderBy`            | string | No       | `cTime` | Sort field — `cTime` (join time) / `depAmt` / `vol` / `fee` / `rebate`                        |
 | `orderDir`           | string | No       | `desc`  | Sort order — `asc` / `desc`                                                                   |
 
+> **Custom statistics:** pass both bounds with `custom` or omitted `periodType`.
+> Statistics are daily and include both extracted UTC dates; an end at the following
+> UTC midnight includes that following date. Underlying UTC+8 business-day aggregation
+> is unchanged. See [CPS date rules and examples](period-type.md#cps-custom-statistics-use-utc-dates).
+
 > **Join-time filter:** pass both `joinTimeBegin` and `joinTimeEnd` or neither. Equal values
 > are a valid single-point range. The span must not exceed **90 days**, and `joinTimeBegin`
 > cannot be earlier than **180 days** ago. This filter is on the *relationship-established*
-> time and is independent of the `periodType` / `begin` / `end` stats window.
+> time and retains the supplied time-of-day boundaries; it is not reduced to dates.
+> It is independent of the `periodType` / `begin` / `end` stats window. Do not reuse CPS
+> statistics bounds as join-time bounds for an Asia/Shanghai day.
 
 ### Return shape (each row)
 
@@ -133,8 +143,11 @@ Paginated list of your direct invitees with their trading, deposit, and KYC stat
 }
 ```
 
-`depAmt`, `totalCommission`, `totalFee`, `totalVol` are **scoped to the requested
-`periodType`**. To get lifetime totals, omit `periodType` (default is `total`).
+`depAmt`, `totalCommission`, `totalFee`, `totalVol` are **scoped to the selected statistics
+window**, including a custom date range. The `total` prefix does not make a field always
+lifetime-cumulative. For lifetime totals, omit **all three** of `periodType`, `begin`
+and `end`, or use `periodType: "total"` without bounds. Omitting only `periodType` while
+supplying both bounds selects `custom`, not lifetime totals.
 
 > Success returns flat `data[]` and a top-level string `totalPage`. Stop when the
 > requested page reaches `totalPage`; check `code` before reading rows. There is no
@@ -748,8 +761,10 @@ Discover availability through `tools/list`; account permissions apply.
 - **Page size:** CPS/TVB invitee-list default to **100** rows and accept up to **1000**
   per page. Other listed tools accept up to 100 rows per page. The UID filter accepts
   at most **100 distinct UIDs**, independently of page size.
-- **Time:** timestamps use Unix epoch milliseconds; business windows use Asia/Shanghai.
-  See [period rules](period-type.md), including the detail-tool exceptions.
+- **Time:** timestamps use Unix epoch milliseconds. CPS summary/list custom statistics
+  extract **UTC dates**; TVB custom dates and preset business windows use **Asia/Shanghai**.
+  CPS join-time filters retain timestamp boundaries. See [period rules](period-type.md),
+  including the detail-tool exceptions and inclusive end dates.
 - **Freshness:** inspect `uTime` where provided; it can be empty and is not on every
   response. Do not promise a fixed maximum lag or interpret a missing timestamp as now.
 - **Rate limits:** pace requests and back off on HTTP 429 / `50011`; respect any retry
