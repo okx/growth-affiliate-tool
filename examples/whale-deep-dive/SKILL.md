@@ -25,7 +25,11 @@ only for a CPS-compatible period; `50012` is a mode/period error, not zero perfo
 For a TVB request, use its available volume/bonus tools and do not apply CPS commission
 formulas. Check business code before reading data. Parse amounts as Decimal, keep hidden
 `""` values unavailable and guard zero denominators. Do not classify missing rows as
-inactivity. Business windows use Asia/Shanghai; last_7d/last_30d exclude today.
+inactivity. Preset windows and business-day aggregation use Asia/Shanghai;
+last_7d/last_30d exclude today. CPS summary/list custom statistics extract UTC calendar
+dates, inclusive of both dates, and do not support intraday intervals. Encode requested
+date labels at UTC midnight through the UTC midnight after the last date minus one
+millisecond; the underlying business-day aggregation remains unchanged.
 
 ### Step 1 — Lifetime detail
 
@@ -61,8 +65,9 @@ that window's volume:
 { "name": "okx-affiliate-invitee-detail", "arguments": { "uid": "<UID>", "periodType": "last_30d" } }
 ```
 
-Repeat with `last_7d` and (if relevant) `today`. `custom` is not supported here — for an
-arbitrary range use `invitee-list` with `begin`/`end` instead.
+Repeat with `last_7d` and (if relevant) `today`. `custom` is not supported here — for a
+custom date range use `invitee-list` with `begin`/`end` encoded as UTC date labels instead.
+This provides daily statistics, not transaction-level or hourly filtering.
 
 **Period rebate** — `invitee-detail` does not scope `totalCommission`, so for period rebate
 query `invitee-list` and pin the row with the exact-match `uid` filter (one row, no paging):

@@ -102,7 +102,10 @@ Agent ❯ ⚠️ 生涯前 50 用户里只有 23 个还在活跃。
 | 12 | `okx-affiliate-invitee-relation` | 实时判断是否为当前节点的直接邀请人（CPS 工作流） |
 | 13 | `affiliate_tvb_get_invitee_relation` | 实时判断直接邀请关系（TVB 工作流） |
 
-> **调用规则：** 业务周期按北京时间（Asia/Shanghai）计算。CPS/TVB invitee-list 默认
+> **调用规则：** 预设周期及业务日聚合按北京时间（Asia/Shanghai）计算。
+> CPS summary/list 的自定义边界按 **UTC 提取日期**，按日统计且包含首尾日期；
+> TVB 自定义日期仍按北京时间提取。CPS join-time 筛选保留实际时间戳边界，不能直接复用统计边界。
+> 详见[分模式日期示例](docs/period-type.md)。CPS/TVB invitee-list 默认
 > 每页 **100** 条，最多 **1000** 条；可通过 `limit` 指定每页条数。UID 筛选仍最多 100 个。
 > TVB 支持 `uids` 和 `inviteeSiteDC` 筛选，但汇总不随这两个筛选缩小。权限遮蔽的 `""`
 > 不能当零。模式不匹配可返回 `50012`；地区、权限或依赖问题不保证返回全零。

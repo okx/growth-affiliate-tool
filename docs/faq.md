@@ -155,9 +155,23 @@ live affiliate account.
 
 ### Q: Are the timestamps UTC?
 
-These fields are encoded as Unix epoch **milliseconds**. Business day/month windows use
-**Asia/Shanghai (UTC+08:00)**, including custom-range conversion; epoch encoding does not
-make those windows UTC calendar days. See [period rules](period-type.md).
+These fields are encoded as Unix epoch **milliseconds**, but distinguish three rules:
+
+- CPS performance-summary/invitee-list extract **UTC calendar dates** from custom
+  `begin`/`end`, discard time of day for statistics, and include both dates.
+- TVB custom dates, preset windows and underlying business-day aggregation use
+  **Asia/Shanghai (UTC+08:00)**. CPS UTC date extraction does not change that aggregation.
+- CPS `joinTimeBegin`/`joinTimeEnd` filter relationship timestamps and retain the supplied
+  time-of-day boundaries; they are not statistics dates.
+
+Use the suite-specific examples in [period rules](period-type.md). In particular, do not
+reuse Asia/Shanghai midnight timestamps as CPS custom statistics bounds.
+
+### Q: Can I query one hour of CPS commission using begin/end?
+
+No. Two valid bounds on the same UTC date select that date's daily statistics, not the
+intraday interval. An `end` at the next UTC midnight includes the next date as well;
+use one millisecond before that midnight to select only the preceding date.
 
 ### Q: Are the financial fields period-scoped or lifetime?
 
@@ -166,7 +180,9 @@ It depends on the tool:
 - `okx-affiliate-performance-summary` — period-scoped (`periodType` chooses the window;
   `total` is lifetime).
 - `okx-affiliate-invitee-list` — period-scoped per row (`depAmt`, `totalFee`,
-  `totalCommission`, `totalVol` apply to the requested `periodType`).
+  `totalCommission`, `totalVol` apply to the selected statistics window). For lifetime
+  data, omit `periodType`, `begin` and `end`, or use `total` without bounds. Supplying
+  both bounds without `periodType` selects a custom window, not lifetime data.
 - `okx-affiliate-invitee-detail` — **lifetime totals** (`totalVol`, `totalCommission`,
   `accFee`, …), plus `volMonth` for the current calendar-month volume. It now also accepts a
   `periodType` parameter that adds one period-scoped field, `volPeriod` (volume in the chosen
